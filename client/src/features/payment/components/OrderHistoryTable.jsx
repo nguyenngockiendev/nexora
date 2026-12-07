@@ -23,8 +23,10 @@ const HistoryTable = ({
   getStatusBadge,
   handleResumePayment,
   handleCancelOrder,
+  handleRecheckout,
   actionLoadingId,
   time,
+  retryTime,
   urlPaymet,
   onClose,
 }) => {
@@ -48,7 +50,7 @@ const HistoryTable = ({
 
   const totalSpent = orderList
     .filter((o) => o.status === "completed")
-    .reduce((sum, o) => sum + (o.Totalprice || o.totalPrice || 0), 0);
+    .reduce((sum, o) => sum + (o.Totalprice ?? o.totalPrice ?? 0), 0);
 
   const totalCompleted = orderList.filter(
     (o) => o.status === "completed",
@@ -262,7 +264,7 @@ const HistoryTable = ({
                   : course.title || "Khóa học";
                 const isExpanded = expandedOrderId === order._id;
                 const totalPrice =
-                  order.Totalprice || order.totalPrice || firstItem.price || 0;
+                  order.Totalprice ?? order.totalPrice ?? firstItem.price ?? 0;
 
                 return (
                   <div
@@ -409,6 +411,16 @@ const HistoryTable = ({
                           </div>
                         )}
 
+                        {order.status === "failed" && (
+                          <button
+                            type="button"
+                            onClick={() => handleRecheckout(order._id)}
+                            className="rounded-full bg-orange-500 px-4 py-2 text-xs font-bold text-white hover:bg-orange-600"
+                          >
+                            Thanh toán lại
+                          </button>
+                        )}
+
                         {items.length > 1 && (
                           <button
                             type="button"
@@ -529,8 +541,8 @@ const HistoryTable = ({
                 </div>
               ) : (
                 <div className="flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-600">
-                  <span className="text-[11px]">Mã đã hết hạn!</span>
-                  {activeOrderId && (
+                  <span className="text-[11px]">{retryTime > 0 ? `Đang chờ xác nhận (${formatTime(retryTime)})` : "Mã đã hết hạn!"}</span>
+                  {activeOrderId && retryTime === 0 && (
                     <button
                       type="button"
                       onClick={() =>
@@ -545,17 +557,15 @@ const HistoryTable = ({
                 </div>
               )}
 
-              <div
-                className={`p-1 rounded-[22px] bg-white border border-orange-200 shadow-md text-center overflow-hidden transition-all ${
-                  time === 0 ? "opacity-30 grayscale pointer-events-none" : ""
-                }`}
+              {time > 0 && <div
+                className="p-1 rounded-[22px] bg-white border border-orange-200 shadow-md text-center overflow-hidden transition-all"
               >
                 <img
                   src={urlPaymet}
                   alt="Mã VietQR Thanh Toán"
                   className="w-full h-auto object-contain rounded-[18px]"
                 />
-              </div>
+              </div>}
             </div>
 
             <p className="text-[11px] font-semibold text-center text-slate-400 mt-4">

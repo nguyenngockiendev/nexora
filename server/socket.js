@@ -1,6 +1,9 @@
 const { SaveMessage } = require("./modules/classes/messages.controller");
 
 const registerSoket = (io, socket) => {
+  if (socket.user?.userId) {
+    socket.join(`user_${socket.user.userId}`);
+  }
   socket.on("join_class", (data) => {
     socket.join(data.classId);
     socket

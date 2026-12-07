@@ -1,9 +1,76 @@
 const Users = require("../users/Users");
 const Vouchers = require("./Vouchers");
 const Courses = require("../courses/Courses");
+const mongoose = require("mongoose");
+const { expirePendingOrders } = require("../payments/payments.service");
+
+const GetVoucherForCouser = async (data, userId) => {
+  try {
+    await expirePendingOrders();
+    if (
+      !Array.isArray(data) ||
+      data.length === 0 ||
+      data.some((id) => !mongoose.isObjectIdOrHexString(id))
+    ) {
+      throw { status: 400, message: "Danh sách khóa học không hợp lệ!" };
+    }
+    const voucherid = await Vouchers.find({
+      isActive: true,
+      $or: [
+        {
+          applicableCourses: {
+            $in: data,
+          },
+        },
+        {
+          applicableCourses: {
+            $size: 0,
+          },
+        },
+      ],
+    });
+
+    const arrVou = [];
+    for (const item of voucherid) {
+      if (item.usageLimit > 0 && item.usedCount >= item.usageLimit) continue;
+
+      if (item.expiryDate && new Date(item.expiryDate) <= new Date()) {
+        continue;
+      }
+      if (item.usedBy?.some((id) => String(id) === String(userId))) continue;
+      arrVou.push({
+        _id: item._id,
+        code: item.code,
+        discountType: item.discountType,
+        discountValue: item.discountValue,
+        applicableCourses: item.applicableCourses,
+        expiryDate: item.expiryDate,
+        description: item.description,
+      });
+    }
+    return arrVou;
+  } catch (error) {
+    throw error;
+  }
+};
 
 const CreateVoucher = async (data) => {
   try {
+    if (typeof data.code !== "string" || !data.code.trim()) {
+      throw { status: 400, message: "Vui lòng nhập mã giảm giá hợp lệ!" };
+    }
+    if (
+      data.applicableCourses != null &&
+      (!Array.isArray(data.applicableCourses) ||
+        data.applicableCourses.some(
+          (id) => !mongoose.isObjectIdOrHexString(id),
+        ))
+    ) {
+      throw {
+        status: 400,
+        message: "Danh sách khóa học áp dụng không hợp lệ!",
+      };
+    }
     const uppercase = data.code.trim().toUpperCase();
     const isExitsVoucher = await Vouchers.findOne({ code: uppercase });
     if (isExitsVoucher) {
@@ -87,7 +154,24 @@ const getVoucherByid = async (data) => {
 };
 const updateVoucherbyid = async (data) => {
   try {
-
+    if (!mongoose.isObjectIdOrHexString(data.vouchersid)) {
+      throw { status: 400, message: "Mã định danh voucher không hợp lệ!" };
+    }
+    if (typeof data.code !== "string" || !data.code.trim()) {
+      throw { status: 400, message: "Vui lòng nhập mã giảm giá hợp lệ!" };
+    }
+    if (
+      data.applicableCourses != null &&
+      (!Array.isArray(data.applicableCourses) ||
+        data.applicableCourses.some(
+          (id) => !mongoose.isObjectIdOrHexString(id),
+        ))
+    ) {
+      throw {
+        status: 400,
+        message: "Danh sách khóa học áp dụng không hợp lệ!",
+      };
+    }
     const countVou = await Vouchers.findById(data.vouchersid);
     if (!countVou) {
       throw { status: 404, message: "Không tìm thấy voucher!" };
@@ -139,6 +223,17 @@ const updateVoucherbyid = async (data) => {
           message: "Giảng viên bắt buộc phải chọn ít nhất một khóa học!",
         };
       }
+      const ownedCourses = await Courses.find({
+        _id: { $in: data.applicableCourses },
+        instructor: data.userId,
+      }).distinct("_id");
+      if (ownedCourses.length !== data.applicableCourses.length) {
+        throw {
+          status: 403,
+          message:
+            "Bạn chỉ có thể áp dụng voucher cho khóa học của chính mình!",
+        };
+      }
     }
     const result = await Vouchers.findByIdAndUpdate(
       data.vouchersid,
@@ -162,7 +257,9 @@ const updateVoucherbyid = async (data) => {
 
 const updateStatusVoucher = async (data) => {
   try {
-
+    if (!mongoose.isObjectIdOrHexString(data.vouchersid)) {
+      throw { status: 400, message: "Mã định danh voucher không hợp lệ!" };
+    }
     const countVou = await Vouchers.findById(data.vouchersid);
     if (!countVou) {
       throw { status: 404, message: "Không tìm thấy voucher!" };
@@ -204,7 +301,9 @@ const updateStatusVoucher = async (data) => {
 };
 const deleteVoucher = async (data) => {
   try {
-
+    if (!mongoose.isObjectIdOrHexString(data.vouchersid)) {
+      throw { status: 400, message: "Mã định danh voucher không hợp lệ!" };
+    }
     const countVou = await Vouchers.findById(data.vouchersid);
     if (!countVou) {
       throw { status: 404, message: "Không tìm thấy voucher!" };
@@ -236,4 +335,5 @@ module.exports = {
   updateVoucherbyid,
   getVoucherByid,
   CreateVoucher,
+  GetVoucherForCouser,
 };

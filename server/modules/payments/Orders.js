@@ -18,7 +18,7 @@ const orderSchema = new mongoose.Schema(
 
     paymentMethod: {
       type: String,
-      enum: ["paypal", "vnpay", "QR", "sepay" ,"VOUCHER"],
+      enum: ["paypal", "vnpay", "QR", "sepay", "VOUCHER", "FREE"],
       required: true,
       default: "QR",
     },
@@ -27,6 +27,7 @@ const orderSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
+    paymentStartedAt: { type: Date, default: null },
     items: [
       {
         courseId: {
@@ -50,6 +51,8 @@ const orderSchema = new mongoose.Schema(
           required: true,
           default: 0,
         },
+        voucherCode: { type: String, default: null },
+        discountAmount: { type: Number, default: 0 },
         addedAt: {
           type: Date,
           default: Date.now,

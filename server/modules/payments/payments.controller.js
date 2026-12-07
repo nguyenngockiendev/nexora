@@ -16,7 +16,6 @@ const VoucherPreview = async (req, res) => {
   try {
     const data = {
       items: req.body.items || [],
-      codevoucher: req.body.codevoucher || "",
       userId: req.user.userId,
     };
 
@@ -51,7 +50,12 @@ const payment = async (req, res) => {
     }
     const paymentcourse = await createSepayPaymentUrl(result);
     console.log(paymentcourse);
-    res.status(200).json({ url: paymentcourse });
+    const startedAt = new Date(result.paymentStartedAt || result.createdAt).getTime();
+    res.status(200).json({
+      url: paymentcourse,
+      qrExpiresAt: new Date(startedAt + 14 * 60 * 1000).toISOString(),
+      paymentExpiresAt: new Date(startedAt + 15 * 60 * 1000).toISOString(),
+    });
   } catch (error) {
     console.log(error);
     res.status(error.status || 500).json({ message: error.message });
@@ -72,8 +76,11 @@ const sepayCallback = async (req, res) => {
     const sepay = req.body;
     const createerollment = await updateorder(sepay);
     const io = req.app.get("io");
-    if (io) {
-      io.emit("payment_success", { message: "Thanh toán thành công!" });
+    if (io && createerollment.paid) {
+      io.to(`user_${createerollment.userId}`).emit("payment_success", {
+        message: "Thanh toán thành công!",
+        paymentCode: createerollment.paymentCode,
+      });
     }
 
     res.status(200).json({ success: true, message: createerollment.message });
@@ -89,7 +96,7 @@ const ResumePay = async (req, res) => {
       userId: req.user.userId,
     };
     const result = await ResumePayment(data);
-    res.status(200).json({ url: result });
+    res.status(200).json(result);
   } catch (error) {
     console.log(error);
     res.status(error.status || 500).json({ message: error.message });

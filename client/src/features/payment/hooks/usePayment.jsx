@@ -23,7 +23,7 @@ const usePayment = () => {
     }
   };
 
-  const payment = async (data, codevoucher = null) => {
+  const payment = async (data, selectedVouchers = {}) => {
     try {
       const isArr = Array.isArray(data) ? data : [data];
       const newdata = {
@@ -32,8 +32,8 @@ const usePayment = () => {
           classId: item?.classId || null,
           type: item.type,
           price: item.price,
+          voucherCode: selectedVouchers[item._id]?.code || null,
         })),
-        codevoucher: codevoucher || null,
       };
       setLoading(true);
       setError(null);
@@ -73,9 +73,11 @@ const usePayment = () => {
       setLoading(false);
 
       if (res) {
-        toast.success("đã xóa đơn hàng thành công!");
+        toast.success("Đã hủy đơn hàng!");
         setOrder((prevOrders) =>
-          prevOrders.filter((order) => order._id !== orderId),
+          prevOrders.map((order) =>
+            order._id === orderId ? { ...order, status: "failed" } : order,
+          ),
         );
       } else {
         throw new Error("Delete order failed!");

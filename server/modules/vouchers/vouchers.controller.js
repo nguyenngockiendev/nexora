@@ -4,7 +4,29 @@ const {
   updateVoucherbyid,
   updateStatusVoucher,
   deleteVoucher,
+  GetVoucherForCouser,
 } = require("./vouchers.service");
+
+const GetVoucherForCouserController = async (req, res) => {
+  try {
+    const courseIds = req.query.courseIds;
+    if (typeof courseIds !== "string" || !courseIds.trim()) {
+      throw { status: 400, message: "Vui lòng gửi danh sách khóa học!" };
+    }
+    const data = [...new Set(courseIds.split(",").map((id) => id.trim()))];
+    const result = await GetVoucherForCouser(data, req.user.userId);
+    res.status(200).json({
+      success: true,
+      message: "Lấy mã theo course thành công!",
+      data: result,
+    });
+  } catch (error) {
+    console.log(error);
+    res
+      .status(error.status || 500)
+      .json({ success: false, message: error.message });
+  }
+};
 
 const CreatenewVoucher = async (req, res) => {
   try {
@@ -127,4 +149,5 @@ module.exports = {
   updateVoucher,
   getVoucger,
   CreatenewVoucher,
+  GetVoucherForCouserController
 };

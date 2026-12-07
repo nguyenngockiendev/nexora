@@ -4,17 +4,22 @@ import usePayment from "../hooks/usePayment";
 import { useEffect, useState } from "react";
 import useShareSocket from "../../../shared/hooks/useSocket";
 import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 import usePagination from "../../../shared/hooks/usePagination";
 import PaginationForm from "../../../shared/components/PaginationForm";
 
 const OrderHistory = () => {
+  const navigate = useNavigate();
   const { order, Resumepayment, deleteOrder, orderhistory } = usePayment();
   const socket = useShareSocket();
 
   const [actionLoadingId, setActionLoadingId] = useState(null);
-  const [time, setTime] = useState(300);
+  const [time, setTime] = useState(0);
+  const [retryTime, setRetryTime] = useState(0);
   const [urlPayment, seUrlPayment] = useState("");
+  const [qrExpiresAt, setQrExpiresAt] = useState(null);
+  const [paymentExpiresAt, setPaymentExpiresAt] = useState(null);
 
   useEffect(() => {
     orderhistory();
@@ -33,17 +38,15 @@ const OrderHistory = () => {
 
   useEffect(() => {
     if (!urlPayment) {
-      setTime(300);
       return;
     }
-    if (time <= 0) {
-      return;
-    }
-    const timer = setInterval(() => {
-      setTime((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
+    const updateTime = () => {
+      setTime(Math.max(0, Math.ceil((new Date(qrExpiresAt).getTime() - Date.now()) / 1000) || 0));
+      setRetryTime(Math.max(0, Math.ceil((new Date(paymentExpiresAt).getTime() - Date.now()) / 1000) || 0));
+    };
+    const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
-  }, [urlPayment, time]);
+  }, [urlPayment, qrExpiresAt, paymentExpiresAt]);
   const formatPrice = (price) => {
     return new Intl.NumberFormat("vi-VN", {
       style: "currency",
@@ -124,9 +127,21 @@ const OrderHistory = () => {
     try {
       setActionLoadingId(orderId);
       const res = await Resumepayment(orderId);
+      if (res?.action === "RECHECKOUT_REQUIRED") {
+        await orderhistory();
+        navigate(`/cart?retryOrderId=${orderId}`);
+        return;
+      }
+      if (res?.action === "AWAITING_CONFIRMATION") {
+        toast.info("Đơn hàng đang chờ xác nhận thanh toán. Vui lòng đợi đến hết 15 phút.");
+        return;
+      }
       if (res?.url) {
+        setTime(Math.max(0, Math.ceil((new Date(res.qrExpiresAt).getTime() - Date.now()) / 1000) || 0));
+        setRetryTime(Math.max(0, Math.ceil((new Date(res.paymentExpiresAt).getTime() - Date.now()) / 1000) || 0));
         seUrlPayment(res.url);
-        setTime(300);
+        setQrExpiresAt(res.qrExpiresAt);
+        setPaymentExpiresAt(res.paymentExpiresAt);
       }
     } catch (error) {
       console.error(error);
@@ -154,6 +169,7 @@ const OrderHistory = () => {
     <div>
       <HistoryTable
         time={time}
+        retryTime={retryTime}
         urlPaymet={urlPayment}
         onClose={() => seUrlPayment("")}
         orders={pagination.currentData}
@@ -162,6 +178,7 @@ const OrderHistory = () => {
         getStatusBadge={getStatusBadge}
         handleResumePayment={handleResumePayment}
         handleCancelOrder={handleCancelOrder}
+        handleRecheckout={(orderId) => navigate(`/cart?retryOrderId=${orderId}`)}
         actionLoadingId={actionLoadingId}
       />
       {order?.length > 0 && (

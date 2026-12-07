@@ -1,14 +1,12 @@
 const Router = require("express").Router();
-const {
-  authMiddleware,
-  checkRole,
-} = require("../../Middleware/Middleware");
+const { authMiddleware, checkRole } = require("../../Middleware/Middleware");
 const {
   CreatenewVoucher,
   getVoucger,
   updateVoucher,
   updatesStatusVou,
   deleteVou,
+  GetVoucherForCouserController,
 } = require("./vouchers.controller");
 
 Router.post(
@@ -41,5 +39,9 @@ Router.delete(
   checkRole("admin", "instructor"),
   deleteVou,
 );
-
+Router.get(
+  "/vouchers/available",
+  authMiddleware,
+  GetVoucherForCouserController,
+);
 module.exports = Router;

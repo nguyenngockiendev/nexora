@@ -113,8 +113,14 @@ const CheckEnrollment = async (data) => {
 };
 const OrderHistory = async (data) => {
   try {
+    const { expirePendingOrders } = require("../payments/payments.service");
+    await expirePendingOrders();
     const result = await Orders.find({ userId: data.userId })
-      .populate("items.courseId", "title price thumbnail type")
+      .populate({
+        path: "items.courseId",
+        select: "title price thumbnail type instructor",
+        populate: { path: "instructor", select: "name" },
+      })
       .populate("items.classId", "className schedule")
       .lean();
     return result;
