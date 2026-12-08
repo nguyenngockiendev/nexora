@@ -22,7 +22,7 @@ const useInstructorQuizCourses = (mode = "recorded") => {
         setError(null);
         setLoading(true);
         const res =
-          customMode === "assessments"
+          customMode === "assessments" || customMode === "classQuiz"
             ? await GetInstructorLiveClasses()
             : await GetRecordedCourses();
         setCourses(Array.isArray(res) ? res : []);
@@ -57,11 +57,11 @@ const useInstructorQuizCourses = (mode = "recorded") => {
       setLoading(false);
     }
   };
-  const getResultquizz = async (courseId) => {
+  const getResultquizz = async (courseId, classId) => {
     try {
       setError(null);
       setLoading(true);
-      const res = await ManagerResultQuizz(courseId);
+      const res = await ManagerResultQuizz(courseId, classId);
       setResultQuizz(Array.isArray(res) ? res : []);
       return res;
     } catch (err) {

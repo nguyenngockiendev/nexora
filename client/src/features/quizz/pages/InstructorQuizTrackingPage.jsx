@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import "../style/CreateExamPage.css";
 import InstructorQuizTrackingView from "../components/InstructorQuizTrackingView";
@@ -9,9 +9,12 @@ import AssignmentDetailModal from "../components/AssignmentDetailModal";
 import AssignmentGradingModal from "../components/AssignmentGradingModal";
 import useInstructorQuizCourses from "../hooks/useInstructorQuizCourses";
 
-const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
+const InstructorQuizTrackingPage = ({ mode = "assessments" }) => {
   const navigate = useNavigate();
   const { courseId, classId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get("tab") === "quiz" ? "quiz" : "assignments";
+  const viewMode = mode === "assessments" && tab === "quiz" ? "quiz" : mode;
   const targetId = mode === "assessments" ? classId : courseId;
 
   const {
@@ -21,17 +24,22 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
     updateStatusRetake,
     gradeSubmission,
     UpdateQuizzAll,
+    courses,
   } = useInstructorQuizCourses(mode);
+  const classroom = courses.find((item) => String(item._id) === String(classId));
+  const classCourseId = classroom?.courseId?._id || classroom?.courseId;
 
   useEffect(() => {
     if (targetId) {
-      if (mode === "assessments") {
+      if (mode === "assessments" && tab === "quiz") {
+        if (classCourseId) getResultquizz(classCourseId, classId);
+      } else if (mode === "assessments") {
         getTrackingAssignments(targetId);
       } else {
         getResultquizz(targetId);
       }
     }
-  }, [targetId, mode]);
+  }, [targetId, mode, tab, classCourseId, classId]);
 
   const [quizzesData, setQuizzesData] = useState([]);
   const [selectedQuizId, setSelectedQuizId] = useState(null);
@@ -66,10 +74,11 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
       )
     ) {
       try {
-        await updateStatusRetake(submission._id, quiz.courseId);
+        const updated = await updateStatusRetake(submission._id, quiz.courseId);
+        if (!updated) return;
         setSubmissionModalData(null);
         toast.success(`Đã mở quyền thi lại thành công cho ${studentName}!`);
-        getResultquizz(targetId);
+        getResultquizz(classCourseId || targetId, classId);
       } catch (err) {
         console.error(err);
       }
@@ -81,7 +90,7 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
         const result = await UpdateQuizzAll(quizID);
         if (result.success) {
           toast.success(`Đã mở quyền thi lại thành công cho tất cả học sinh!`);
-          getResultquizz(targetId);
+          getResultquizz(classCourseId || targetId, classId);
         }
       } catch (error) {
         console.error(error);
@@ -103,7 +112,9 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
   };
 
   const handleBack = () => {
-    if (mode === "assessments") {
+    if (mode === "assessments" && tab === "quiz") {
+      navigate("/instructor/quizzes/courses");
+    } else if (mode === "assessments") {
       navigate("/instructor/assessments/courses");
     } else {
       navigate("/instructor/quizzes/courses");
@@ -111,14 +122,33 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
   };
 
   const currentCourseOrClassTitle =
+    classroom?.className ||
     quizzesData[0]?.className ||
     quizzesData[0]?.lessonTitle ||
     (mode === "assessments" ? "Lớp Học Trực Tuyến" : "Khóa Học Video");
 
   return (
     <div>
+      {mode === "assessments" && (
+        <div className="flex gap-2 px-4 pt-4">
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: "quiz" })}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold ${tab === "quiz" ? "bg-orange-500 text-white" : "bg-white text-slate-700"}`}
+          >
+            Quiz của lớp
+          </button>
+          <button
+            type="button"
+            onClick={() => setSearchParams({ tab: "assignments" })}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold ${tab === "assignments" ? "bg-orange-500 text-white" : "bg-white text-slate-700"}`}
+          >
+            Bài tập nộp
+          </button>
+        </div>
+      )}
       <InstructorQuizTrackingView
-        mode={mode}
+        mode={viewMode}
         handleAllwRetake={handleAllwRetake}
         courseTitle={currentCourseOrClassTitle}
         quizzes={quizzesData}
@@ -140,7 +170,7 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
       />
 
       {/* QUIZZ MODALS */}
-      {mode === "recorded" && (
+      {viewMode === "quiz" && (
         <>
           <QuizExamPreviewModal
             show={!!previewQuiz}
@@ -161,7 +191,7 @@ const InstructorQuizTrackingPage = ({ mode = "recorded" }) => {
       )}
 
       {/* ASSIGNMENT MODALS */}
-      {mode === "assessments" && (
+      {viewMode === "assessments" && (
         <>
           <AssignmentDetailModal
             show={!!previewQuiz}

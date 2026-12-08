@@ -6,6 +6,7 @@ import InstructorQuizCourseListPage from "../pages/InstructorQuizCourseListPage"
 import InstructorQuizTrackingPage from "../pages/InstructorQuizTrackingPage";
 import StudentFocusExamPage from "../pages/StudentFocusExamPage";
 import StudentExamBankPage from "../pages/StudentExamBankPage";
+import { Navigate } from "react-router-dom";
 
 const quizzRoutes = [
   // Danh sách môn học đã mua để ôn thi
@@ -40,11 +41,11 @@ const quizzRoutes = [
   },
   {
     path: "instructor/quizzes",
-    element: <InstructorQuizCourseListPage mode="recorded" />,
+    element: <InstructorQuizCourseListPage mode="classQuiz" tab="quiz" />,
   },
   {
     path: "instructor/quizzes/courses",
-    element: <InstructorQuizCourseListPage mode="recorded" />,
+    element: <InstructorQuizCourseListPage mode="classQuiz" tab="quiz" />,
   },
   {
     path: "instructor/assessments/courses",
@@ -52,7 +53,7 @@ const quizzRoutes = [
   },
   {
     path: "instructor/quizzes/:courseId",
-    element: <InstructorQuizTrackingPage mode="recorded" />,
+    element: <Navigate to="/instructor/quizzes/courses" replace />,
   },
   {
     path: "instructor/assessments/:classId",

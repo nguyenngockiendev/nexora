@@ -32,6 +32,7 @@ const ReplybyAdmin = async (req, res) => {
       receiverId: isBroadcast ? null : rawReceiver,
       title: req.body.title,
       type: req.body.type || (isBroadcast ? "broadcast" : "admin_note"),
+      targetRole: req.body.targetRole,
       message: req.body.message,
     };
     const result = await ReplyForuser(data);

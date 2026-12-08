@@ -227,12 +227,11 @@ const AssessmentHubView = ({
 
               <div>
                 <h3 className="text-2xl font-black text-slate-800 group-hover:text-orange-600 transition-colors">
-                  Trắc Nghiệm Quizz
+                  Quiz Trong Lớp
                 </h3>
                 <p className="text-xs text-slate-500 font-medium mt-2 leading-relaxed">
-                  Hệ thống tự động chấm điểm sau khi sinh viên nộp bài. Bạn chỉ
-                  cần theo dõi bảng điểm, xem các câu sinh viên hay làm sai hoặc
-                  cấp quyền cho thi lại.
+                  Theo dõi kết quả quiz của lớp, xem bài làm và mở lượt làm lại
+                  cho học viên khi cần.
                 </p>
               </div>
 

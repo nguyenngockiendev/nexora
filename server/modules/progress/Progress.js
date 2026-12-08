@@ -17,7 +17,6 @@ const progressSchema = new mongoose.Schema(
     completedLessons: [{ type: mongoose.Schema.Types.ObjectId, ref: "Lesson" }],
 
     progressPercent: { type: Number, default: 0 },
-    
   },
   {
     timestamps: true,

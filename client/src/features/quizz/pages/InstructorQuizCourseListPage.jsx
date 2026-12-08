@@ -6,7 +6,7 @@ import useInstructorQuizCourses from "../hooks/useInstructorQuizCourses";
 import usePagination from "../../../shared/hooks/usePagination";
 import PaginationForm from "../../../shared/components/PaginationForm";
 
-const InstructorQuizCourseListPage = ({ mode = "recorded" }) => {
+const InstructorQuizCourseListPage = ({ mode = "recorded", tab = "assignments" }) => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const { courses, loading, error, refetch } = useInstructorQuizCourses(mode);
@@ -18,8 +18,8 @@ const InstructorQuizCourseListPage = ({ mode = "recorded" }) => {
   );
 
   const handleSelectCourse = (id) => {
-    if (mode === "assessments") {
-      navigate(`/instructor/assessments/${id}`);
+    if (mode === "assessments" || mode === "classQuiz") {
+      navigate(`/instructor/assessments/${id}?tab=${tab}`);
     } else {
       navigate(`/instructor/quizzes/${id}`);
     }
@@ -44,7 +44,7 @@ const InstructorQuizCourseListPage = ({ mode = "recorded" }) => {
       />
       {!loading && filteredCourses?.length > 0 && (
         <div className="max-w-7xl mx-auto px-4 mt-6">
-          <PaginationForm pagination={pagination} itemName="khóa học" />
+          <PaginationForm pagination={pagination} itemName={mode === "recorded" ? "khóa học" : "lớp học"} />
         </div>
       )}
     </div>

@@ -71,6 +71,7 @@ const StudentQuizzCart = ({
             const isFailed = quiz.status === "FAILED";
             const isNotStarted = quiz.status === "NOT_STARTED";
             const reteke = quiz.lastAttempt?.status === "retake";
+            const canRetake = quiz.lastAttempt && (!quiz.classId || reteke);
 
             return (
               <div
@@ -131,20 +132,7 @@ const StudentQuizzCart = ({
                     </span>
                   )}
 
-                  {isPassed && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/quizz/lession/${quiz.lessonId}`)
-                      }
-                      className="px-4 py-2 border border-slate-200 bg-white text-slate-700 font-bold text-xs hover:bg-orange-50 hover:text-orange-600 hover:border-orange-200 transition-all cursor-pointer shadow-xs"
-                      style={{ borderRadius: "9999px" }}
-                    >
-                      Xem lịch sử
-                    </button>
-                  )}
-
-                  {isFailed && reteke && (
+                  {canRetake && (
                     <button
                       type="button"
                       onClick={() =>
@@ -157,7 +145,7 @@ const StudentQuizzCart = ({
                         borderRadius: "9999px",
                       }}
                     >
-                      Thi lại
+                      {quiz.classId ? "Thi lại" : "Làm lại"}
                     </button>
                   )}
 

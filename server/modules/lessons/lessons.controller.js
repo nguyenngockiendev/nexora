@@ -17,6 +17,7 @@ const uploadFile = require("../../services/upload.service");
 const GetLessons = async (req, res) => {
   try {
     const data = {
+      userId: req.user.userId,
       id: req.params.id,
       role: req.user.role,
     };

@@ -144,6 +144,7 @@ const GetResultQuizz = async (req, res) => {
       userId: req.user.userId,
       role: req.user.role,
       courseId: req.params.courseId,
+      classId: req.query.classId,
     };
     const result = await TrackingQuizz(data);
     res.status(200).json(result);

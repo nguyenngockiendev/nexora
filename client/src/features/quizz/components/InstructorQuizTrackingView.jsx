@@ -1,13 +1,13 @@
 import { Badge, Button, Card, Form, Table } from "react-bootstrap";
 
 const CONFIG = {
-  recorded: {
-    backBtnText: "← Quay lại danh sách khóa",
-    pageTitle: "Theo Dõi Kết Quả Bài Kiểm Tra",
+  quiz: {
+    backBtnText: "← Quay lại danh sách lớp",
+    pageTitle: "Theo Dõi Quiz Của Lớp",
     badgeUnit: "Bài học có Quizz",
     sidebarTitle: "Danh Sách Bài Quiz",
     sidebarUnit: "bài thi",
-    emptySidebar: "Khóa học này chưa có bài Quizz nào.",
+    emptySidebar: "Lớp học này chưa có bài quiz nào.",
     headerLabel: "Đang xem bảng điểm bài:",
     actionBtnText: "Xem Đề Thi",
     actionBtnRetake: "Thi lại bài này",
@@ -43,7 +43,7 @@ const CONFIG = {
 };
 
 const InstructorQuizTrackingView = ({
-  mode = "recorded",
+  mode = "quiz",
   courseTitle = "Khóa học",
   quizzes = [],
   selectedQuizId,
@@ -59,7 +59,7 @@ const InstructorQuizTrackingView = ({
   onAllowRetake,
   handleAllwRetake,
 }) => {
-  const currentConfig = CONFIG[mode] || CONFIG.recorded;
+  const currentConfig = CONFIG[mode] || CONFIG.quiz;
 
   const activeQuiz =
     quizzes.find((q) => q._id === selectedQuizId) || quizzes[0] || null;
@@ -99,7 +99,7 @@ const InstructorQuizTrackingView = ({
       : 0;
 
   const passedCount =
-    mode === "recorded"
+    mode === "quiz"
       ? submissionsList.filter(
           (att) => att.score >= (activeQuiz?.passScore ?? 5),
         ).length
@@ -427,7 +427,7 @@ const InstructorQuizTrackingView = ({
                       }`}
                       style={{
                         color:
-                          mode === "recorded"
+                          mode === "quiz"
                             ? "var(--quiz-purple-dark)"
                             : undefined,
                       }}

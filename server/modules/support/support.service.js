@@ -30,13 +30,22 @@ const ReplyForuser = async (data) => {
     const reRole = data.receiverId
       ? await Users.findById(data.receiverId).select("role").lean()
       : null;
+    if (data.receiverId && !reRole) {
+      throw { status: 404, message: "Không tìm thấy người nhận!" };
+    }
+    if (
+      !data.receiverId &&
+      !["all", "student", "instructor"].includes(data.targetRole || "all")
+    ) {
+      throw { status: 400, message: "Nhóm nhận thông báo không hợp lệ!" };
+    }
     const newNotifi = await Notifications.create({
       receiverId: data.receiverId || null,
       senderId: data.userId,
       title: data.title,
       message: data.message,
       type: data.type || (data.receiverId ? "admin_note" : "broadcast"),
-      targetRole: reRole?.role || "all",
+      targetRole: reRole?.role || data.targetRole || "all",
     });
     return newNotifi;
   } catch (error) {
@@ -46,7 +55,9 @@ const ReplyForuser = async (data) => {
 
 const GetALLNotification = async (data) => {
   try {
-    const getall = await Notifications.find()
+    const getall = await Notifications.find({
+      type: { $in: ["help_request", "help_reply"] },
+    })
       .populate("senderId", "name email avatar")
       .sort({ createdAt: -1 })
       .lean();
@@ -63,7 +74,7 @@ const GetNotificationbyuser = async (data) => {
       $or: [
         { receiverId: data.userId },
         { senderId: data.userId, type: "help_request" },
-        { targetRole: "all" },
+        { targetRole: "all", type: "broadcast" },
         { targetRole: data.role, type: "broadcast" },
       ],
     })

@@ -45,8 +45,8 @@ const GetRecordedCourses = async () => {
   return res;
 };
 
-const ManagerResultQuizz = async (courseId) => {
-  const res = await api.get(`/result_quizz/${courseId}`);
+const ManagerResultQuizz = async (courseId, classId) => {
+  const res = await api.get(`/result_quizz/${courseId}`, { params: { classId } });
   return res;
 };
 const UpdateRetakebyIns = async (quizattempsId, courseId) => {

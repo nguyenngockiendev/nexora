@@ -11,6 +11,9 @@ const LessonNormalizedContent = require("./LessonNormalizedContent");
 const {
   LessonNormalized,
 } = require("../ai/content-generation/content-generation.service");
+const Quizz = require("../quizzes/Quizz");
+const QuizAttempts = require("../quizzes/QuizAttempts");
+const ProcessLessons = require("../progress/ProcessLessons");
 
 const AttachLessonQuizzes = async (lessons) => {
   const quizzes = await quizz
@@ -33,6 +36,16 @@ const GetLession = async (data) => {
   try {
     let result = [];
     if (data?.role === "instructor") {
+      const isIntructor = await Courses.findOne({
+        instructor: data.userId,
+        _id: data.id,
+      });
+      if (!isIntructor) {
+        throw {
+          status: 404,
+          message: "Bạn không có quyền truy cập bài học của người khác",
+        };
+      }
       result = await Lessons.find({ courseId: data.id, classId: null }).lean();
     } else if (data?.role === "student") {
       result = await Lessons.find({
@@ -45,7 +58,7 @@ const GetLession = async (data) => {
     }
 
     if (!result || result.length === 0) {
-      throw { status: 404, message: "not lession" };
+      throw { status: 404, message: "Không có bài học!" };
     }
 
     return await AttachLessonQuizzes(result);
@@ -139,6 +152,14 @@ const DeleteLessionByid = async (data) => {
     const deletelession = await Lessons.findByIdAndDelete(data._id);
     await LessonTranscripts.deleteMany({ lessonId: deletelession._id });
     await LessonNormalizedContent.deleteOne({ lessonId: deletelession._id });
+
+    const quizzAttempts = await QuizAttempts.findOne({
+      lessonId: deletelession._id,
+    });
+    if (!quizzAttempts) {
+      await Quizz.deleteOne({ lessonId: deletelession._id });
+    }
+    await ProcessLessons.deleteMany({ lessonId: deletelession._id });
     return { message: "Xóa bài học thành công!" };
   } catch (error) {
     console.log(error);

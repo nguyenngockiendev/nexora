@@ -1,6 +1,17 @@
 import { Badge, Card, Form, InputGroup } from "react-bootstrap";
 
 const CONFIG = {
+  classQuiz: {
+    breadcrumb: "Đánh giá › Chọn lớp học",
+    title: "Quiz Trong Lớp Học",
+    subtitle: "Chọn lớp để theo dõi kết quả quiz và mở lượt làm lại",
+    badge: "Lớp học trực tuyến",
+    searchPlaceholder: "Tìm kiếm lớp học...",
+    emptyText: "Chưa có lớp học nào phù hợp.",
+    loadingText: "Đang tải danh sách lớp học...",
+    actionBtn: "Xem quiz lớp",
+    getInfo: (item) => item.courseTitle || "Lớp học trực tuyến",
+  },
   recorded: {
     breadcrumb: "Đánh giá › Chọn khóa học",
     title: "Khóa Học Có Bài Kiểm Tra",
@@ -146,7 +157,7 @@ const InstructorQuizCourseListView = ({
                     className="fw-bold text-dark fs-6 text-truncate"
                     style={{ color: "#1e293b" }}
                   >
-                    {item.title || item.courseTitle || "Lớp học / Khóa học"}
+                    {item.className || item.title || item.courseTitle || "Lớp học / Khóa học"}
                   </div>
                   <div className="text-muted small">
                     {currentConfig.getInfo(item)}
