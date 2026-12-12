@@ -1,6 +1,6 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import Nav_Sidebar from "../Nav_sidebar";
-import { ChevronLeft, ChevronRight, LogOut, Lightbulb } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Lightbulb } from "lucide-react";
 import { useCart } from "../../../features/cart/hooks/useCart";
 import { useState, useEffect } from "react";
 
@@ -12,6 +12,15 @@ const Sidebar = ({
   dashboard,
 }) => {
   const { cartItems } = useCart();
+  const location = useLocation();
+  const [menuSelection, setMenuSelection] = useState({
+    path: location.pathname,
+    open: location.pathname.startsWith("/my/class"),
+  });
+  const menuOpen =
+    menuSelection.path === location.pathname
+      ? menuSelection.open
+      : location.pathname.startsWith("/my/class");
   const [isDark, setIsDark] = useState(() => {
     return localStorage.getItem("theme") !== "light";
   });
@@ -43,14 +52,14 @@ const Sidebar = ({
       />
 
       <aside
-        className={`fixed top-3 left-3 bottom-3 z-50 flex flex-col transition-all duration-300 ease-in-out rounded-2xl
+        className={`fixed top-3 left-3 bottom-3 z-50 flex flex-col transition-[width,transform] duration-200 ease-out rounded-2xl
           ${collapsed ? "w-[64px]" : "w-[210px]"}
           ${mobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+12px)] md:translate-x-0"}
         `}
         style={{
-          background: "rgba(255, 252, 248, 0.85)",
-          backdropFilter: "blur(40px) saturate(200%)",
-          WebkitBackdropFilter: "blur(40px) saturate(200%)",
+          background: "rgba(255, 252, 248, 0.91)",
+          backdropFilter: "blur(16px) saturate(140%)",
+          WebkitBackdropFilter: "blur(16px) saturate(140%)",
           border: "1px solid rgba(255, 255, 255, 0.9)",
           boxShadow:
             "0 0 32px rgba(249,115,22,0.06), 0 16px 36px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.9)",
@@ -124,7 +133,70 @@ const Sidebar = ({
                 .filter(
                   (item) => !item.roles || item.roles.includes(dashboard?.role),
                 )
-                .map((item) => (
+                .map((item) =>
+                  item.children?.length ? (
+                    <div key={item.name}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (collapsed) {
+                            setCollapsed(false);
+                            setMenuSelection({ path: location.pathname, open: true });
+                          } else {
+                            setMenuSelection({ path: location.pathname, open: !menuOpen });
+                          }
+                        }}
+                        aria-expanded={menuOpen}
+                        title={collapsed ? item.name : undefined}
+                        className={`flex items-center rounded-2xl transition-all duration-200 cursor-pointer w-full ${collapsed ? "w-10 h-10 mx-auto justify-center" : "gap-2.5 px-3 py-2"} ${menuOpen ? "bg-orange-500/10 text-orange-600 font-bold" : "text-slate-600 hover:text-orange-600 hover:bg-white/60"}`}
+                      >
+                        {item.icon && <item.icon size={17} className="shrink-0" />}
+                        {!collapsed && (
+                          <>
+                            <span className="text-xs font-semibold truncate text-left flex-1">
+                              {item.name}
+                            </span>
+                            <ChevronDown
+                              size={14}
+                              className={`shrink-0 transition-transform ${menuOpen ? "rotate-180" : ""}`}
+                            />
+                          </>
+                        )}
+                      </button>
+                      {menuOpen && !collapsed && (
+                        <div className="ml-5 mt-1 flex flex-col gap-1 border-l border-orange-200 pl-2">
+                          {item.children
+                            .filter(
+                              (child) =>
+                                !child.roles || child.roles.includes(dashboard?.role),
+                            )
+                            .map((child) =>
+                              child.path && child.path !== "#" ? (
+                                <NavLink
+                                  key={child.name}
+                                  to={child.path}
+                                  end
+                                  onClick={handleNavClick}
+                                  className={({ isActive }) =>
+                                    `block rounded-xl px-3 py-2 text-xs no-underline transition-colors ${isActive ? "bg-orange-500/10 font-bold text-orange-600" : "text-slate-600 hover:bg-white/60 hover:text-orange-600"}`
+                                  }
+                                >
+                                  {child.name}
+                                </NavLink>
+                              ) : (
+                                <span
+                                  key={child.name}
+                                  className="block rounded-xl px-3 py-2 text-xs text-slate-400"
+                                  title="Chưa có trang riêng"
+                                >
+                                  {child.name}
+                                </span>
+                              ),
+                            )}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
                   <NavLink
                     key={item.path}
                     to={item.path}
@@ -193,7 +265,8 @@ const Sidebar = ({
                       </>
                     )}
                   </NavLink>
-                ))}
+                  ),
+                )}
             </div>
           ))}
         </nav>

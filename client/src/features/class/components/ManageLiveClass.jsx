@@ -1,5 +1,5 @@
 import "react-toastify/dist/ReactToastify.css";
-import { Search, Plus, Radio, Users, Clock, ChevronRight } from "lucide-react";
+import { Search, Radio, Users, Clock, ChevronRight } from "lucide-react";
 import { useState } from "react";
 
 const ManageClass = ({
@@ -7,8 +7,6 @@ const ManageClass = ({
   error,
   loading,
   navigate,
-  selectedCourseId,
-  setSelectedCourseId,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -43,39 +41,6 @@ const ManageClass = ({
             </span>
           </div>
 
-          <div className="relative shrink-0">
-            <select
-              value={selectedCourseId || listCourseLive?.[0]?._id || ""}
-              onChange={(e) => setSelectedCourseId(e.target.value)}
-              className="px-4 py-2.5 rounded-full text-xs font-bold text-slate-700 bg-white/80 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 shadow-sm cursor-pointer"
-              style={{ borderRadius: "9999px" }}
-            >
-              {listCourseLive?.map((c) => (
-                <option key={c._id} value={c._id}>
-                  {c.title || "Chọn khóa học"}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            onClick={() => {
-              const targetId = selectedCourseId || listCourseLive?.[0]?._id;
-              if (targetId) {
-                navigate(`/courses/create/class/${targetId}`);
-              }
-            }}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full font-bold text-orange-600 text-sm transition-all duration-200 hover:scale-105 shrink-0 cursor-pointer"
-            style={{
-              background: "rgba(255,255,255,0.85)",
-              border: "1px solid rgba(249,115,22,0.3)",
-              boxShadow: "0 4px 16px rgba(249,115,22,0.1)",
-              borderRadius: "9999px",
-            }}
-          >
-            <Plus size={16} className="text-orange-500" />
-            <span>Tạo lớp học</span>
-          </button>
         </div>
       </div>
 

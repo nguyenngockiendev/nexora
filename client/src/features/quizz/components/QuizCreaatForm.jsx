@@ -6,7 +6,6 @@ import {
   Col,
   Form,
   InputGroup,
-  Modal,
   Row,
 } from "react-bootstrap";
 import {
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 
 const QuizCreaatForm = ({
+  mode,
   addQuestion,
   exam,
   currentIndex,
@@ -43,7 +43,6 @@ const QuizCreaatForm = ({
   header,
   errorAI,
   lessionId,
-  courseId,
 }) => {
   const optionLabels = ["A", "B", "C", "D"];
 
@@ -101,7 +100,9 @@ const QuizCreaatForm = ({
       <div className="d-flex align-items-center justify-content-between mb-2">
         <div className="d-flex align-items-center gap-4">
           <div className="align-items-center">
-            <h1 className="quiz-page-title mb-0">Tạo đề kiểm tra</h1>
+            <h1 className="quiz-page-title mb-0">
+              {mode === "class" ? "Tạo bài kiểm tra cho lớp" : "Tạo bài kiểm tra khóa video"}
+            </h1>
           </div>
         </div>
       </div>
@@ -238,7 +239,7 @@ const QuizCreaatForm = ({
                           className="badge rounded-pill bg-light text-slate-500 border p-1 px-1.5 small cursor-pointer hover:bg-slate-200"
                           onClick={(e) => {
                             e.stopPropagation();
-                            hanhId(null, null);
+                            hanhId(null);
                           }}
                           title="Bỏ chọn bài học"
                         >
@@ -300,8 +301,11 @@ const QuizCreaatForm = ({
 
                       {groupedCourses.length === 0 ? (
                         <div className="p-3 text-center text-muted small">
-                          🔍 Không tìm thấy bài học nào phù hợp với "
-                          <strong>{searchQuery}</strong>"
+                          {searchQuery
+                            ? `Không tìm thấy bài học phù hợp với "${searchQuery}".`
+                            : mode === "class"
+                              ? "Chưa có bài học nào thuộc lớp của bạn."
+                              : "Chưa có bài học nào thuộc khóa video bán."}
                         </div>
                       ) : (
                         <div className="d-flex flex-column gap-2">
@@ -336,10 +340,7 @@ const QuizCreaatForm = ({
                                     <div
                                       key={lesson._id}
                                       onClick={() => {
-                                        hanhId(
-                                          lesson.courseId?._id,
-                                          lesson._id,
-                                        );
+                                        hanhId(lesson._id);
                                         setIsDropdownOpen(false);
                                       }}
                                       className={`p-2 px-2.5 rounded-3 d-flex align-items-center justify-content-between transition-all cursor-pointer ${

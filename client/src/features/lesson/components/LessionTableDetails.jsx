@@ -1,15 +1,10 @@
-import { Badge, Button, Card, Dropdown, Modal } from "react-bootstrap";
+import { Badge, Button, Card, Dropdown } from "react-bootstrap";
 import { useOutletContext } from "react-router-dom";
 
 const LessionTableLession = ({
   navigate,
   curriculum,
   courseId,
-  classId,
-  moveLesson,
-  savingOrder,
-  firstLessonId,
-  lastLessonId,
   error,
   loading,
   handDelete,
@@ -37,7 +32,7 @@ const LessionTableLession = ({
             className="quiz-btn-back rounded-pill"
             style={{ borderRadius: "9999px" }}
             type="button"
-            onClick={() => navigate(classId ? `/live/class/${classId}/item` : "/instructor/lessons")}
+            onClick={() => navigate("/instructor/lessons")}
           >
             ← Quay lại
           </Button>
@@ -45,7 +40,7 @@ const LessionTableLession = ({
             <div className="text-muted small fw-semibold">
               Bài học › Chi tiết giáo trình
             </div>
-            <h1 className="quiz-page-title mb-0">{classId ? "Bài học của lớp" : "Giáo trình bài học"}</h1>
+            <h1 className="quiz-page-title mb-0">Giáo trình bài học</h1>
           </div>
         </div>
 
@@ -56,7 +51,7 @@ const LessionTableLession = ({
               className="quiz-btn-soft rounded-pill px-4 fw-semibold"
               style={{ borderRadius: "9999px" }}
               type="button"
-              onClick={() => navigate(classId ? `/create_lession/${courseId}/classes/${classId}` : `/create_lession/${courseId}`)}
+              onClick={() => navigate(`/create_lession/${courseId}`)}
             >
               + Thêm bài học
             </Button>
@@ -128,7 +123,7 @@ const LessionTableLession = ({
 
           {loading ? <p>Đang tải bài học…</p> : error ? <p role="alert">{error}</p> : curriculum.length === 0 ? (
             <div className="text-center p-4 text-muted bg-white rounded-3 border">
-              {classId && !searchTerm ? "Lớp chưa có bài học." : "Không tìm thấy bài học phù hợp."}
+              Không tìm thấy bài học phù hợp.
             </div>
           ) : (
             curriculum.map((item, index) => (
@@ -140,11 +135,9 @@ const LessionTableLession = ({
               >
                 <div className="d-flex align-items-center gap-3 flex-grow-1">
                   <span
-                    className="text-muted fs-5 cursor-grab"
-                    style={{ cursor: "grab" }}
-                    title="Kéo thả đổi thứ tự"
+                    className="text-muted fs-5"
                   >
-                    {classId ? item.order : index + 1} ☰
+                    {index + 1}
                   </span>
                   <div>
                     <h6 className="mb-0 fw-bold text-slate-800 fs-6">
@@ -231,10 +224,6 @@ const LessionTableLession = ({
                     {item.type === "Quiz" ? "Trắc nghiệm" : "Video bài học"}
                   </Badge>
 
-                  {classId && <span className="d-flex gap-1" onClick={(event) => event.stopPropagation()}>
-                    <Button size="sm" variant="light" aria-label="Đưa bài lên" disabled={savingOrder || item._id === firstLessonId} onClick={() => moveLesson(item._id, -1)}>↑</Button>
-                    <Button size="sm" variant="light" aria-label="Đưa bài xuống" disabled={savingOrder || item._id === lastLessonId} onClick={() => moveLesson(item._id, 1)}>↓</Button>
-                  </span>}
                   {role === "instructor" && (
                     <Dropdown align="end" onClick={(e) => e.stopPropagation()}>
                       <Dropdown.Toggle

@@ -1,6 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 
+:root {
+  --nexora-page-blue: 128 145 255;
+  --nexora-page-violet: 170 139 246;
+}
+
 @layer base {
   html {
     font-size: 12.5px; 
@@ -247,6 +252,17 @@
     transparent 70%
   );
   animation: orb-float-3 20s ease-in-out infinite;
+}
+
+.app-page-blue-glow {
+  background-image:
+    radial-gradient(ellipse 32% 30% at 61% 8%, rgb(var(--nexora-page-blue) / 0.35), transparent 85%),
+    radial-gradient(ellipse 30% 38% at 95% 44%, rgb(var(--nexora-page-blue) / 0.27), transparent 85%),
+    radial-gradient(ellipse 34% 31% at 72% 98%, rgb(var(--nexora-page-violet) / 0.21), transparent 88%);
+}
+
+html.dark-coc-coc .app-page-blue-glow {
+  display: none;
 }
 
 /* ── Custom Sleek Scrollbar ── */

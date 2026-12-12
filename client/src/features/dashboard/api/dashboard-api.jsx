@@ -25,6 +25,10 @@ const Classion = async () => {
   const res = await api.get("/Classion");
   return res;
 };
+const GetStudentWeekSchedule = async () => {
+  const res = await api.get("/student/week-schedule");
+  return res;
+};
 export {
   GetInstructorBusinessDashboard,
   GetUserInformation,
@@ -32,4 +36,5 @@ export {
   DashboartforStudent,
   DashboartforAdmin,
   Classion,
+  GetStudentWeekSchedule,
 };

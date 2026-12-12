@@ -10,11 +10,10 @@ import { toast } from "react-toastify";
 import useUpdateQuizz from "../hooks/useUpdateQuizz";
 import useCreateQuizz from "../hooks/useCreateQuiz";
 import useGenAIQuizz from "../hooks/useGenAIQuizz";
-function CreateExamPage() {
-  const [courseId, setCourseId] = useState(null);
+function CreateExamPage({ mode = "recorded" }) {
   const [lessionId, setLessionId] = useState(null);
   const [numQuestions, setNumQuestions] = useState(10);
-  const { Lession, error, courses } = useCreateQuizz();
+  const { Lession, error, courses } = useCreateQuizz(mode);
   const {
     quizz,
     update,
@@ -53,9 +52,8 @@ function CreateExamPage() {
     lessionId !== null;
   const canSave = Boolean(lessionId && loadedLessonId === lessionId);
 
-  const hanhId = (courseId, lessionId) => {
+  const hanhId = (lessionId) => {
     if (creating || loading || loadingAI) return;
-    setCourseId(courseId);
     setLessionId(lessionId);
     setCurrentIndex(0);
     Quizz(lessionId);
@@ -158,6 +156,7 @@ function CreateExamPage() {
       {" "}
       <Row md={12}>
         <QuizCreaatForm
+          mode={mode}
           header={header}
           handleSubmit={handleSubmit}
           handleQuickSelect={handleQuickSelect}
@@ -175,7 +174,6 @@ function CreateExamPage() {
           handSubmit={handSubmit}
           error={quizError || error}
           navigate={navigate}
-          courseId={courseId}
           lessionId={lessionId}
           quizz={quizz}
           canSave={canSave}

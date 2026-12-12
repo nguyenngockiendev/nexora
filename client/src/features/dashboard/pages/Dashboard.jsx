@@ -1,6 +1,6 @@
 import InstructorDashboard from "./InstructorDashboard";
-import StudentDashboard from "./StudentDashboard";
 import AdminDashboard from "./AdminDashboard";
+import { Navigate } from "react-router-dom";
 import useDashboats from "../hooks/useDashboats";
 
 const Dashboard = () => {
@@ -29,7 +29,7 @@ const Dashboard = () => {
     return <InstructorDashboard />;
   }
 
-  return <StudentDashboard />;
+  return <Navigate to="/student/learning" replace />;
 };
 
 export default Dashboard;

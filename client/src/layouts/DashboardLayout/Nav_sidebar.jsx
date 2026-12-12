@@ -9,9 +9,9 @@ import {
   FileQuestion,
   BrainCircuit,
   ShoppingBag,
-  ClipboardCheck,
   Tag,
   Target,
+  BookMarked,
 } from "lucide-react";
 
 const Nav_Sidebar = [
@@ -22,6 +22,19 @@ const Nav_Sidebar = [
         name: "Dashboard",
         path: "dashboard",
         icon: LayoutDashboard,
+        roles: ["admin", "instructor"],
+      },
+      {
+        name: "Học tập",
+        path: "student/learning",
+        icon: BookOpen,
+        roles: ["student"],
+      },
+      {
+        name: "Tiến độ của tôi",
+        path: "student/progress",
+        icon: BookMarked,
+        roles: ["student"],
       },
     ],
   },
@@ -59,10 +72,29 @@ const Nav_Sidebar = [
       },
 
       {
-        name: "Quản lý lớp trực tuyến",
-        path: "my/class",
+        name: "Lớp của tôi",
         icon: Video,
         roles: ["instructor"],
+        children: [
+          {
+            name: "Danh sách lớp học",
+            icon: Video,
+            path: "my/class",
+          },
+          {
+            name: "Tạo lớp học",
+            path: "my/class/create",
+          },
+          {
+            name: "Kiểm tra & chấm bài",
+            path: "instructor/assessments",
+          },
+           {
+            name: "Tạo bài kiểm tra",
+            path: "create_quizz/class",
+          },
+
+        ],
       },
       {
         name: "Kho đề ôn luyện",
@@ -70,12 +102,7 @@ const Nav_Sidebar = [
         icon: Target,
         roles: ["student", "instructor", "admin"],
       },
-      {
-        name: "Quản lý bài kiểm tra",
-        path: "instructor/assessments",
-        icon: ClipboardCheck,
-        roles: ["instructor", "admin"],
-      },
+
       {
         name: "Tạo khóa học",
         path: "course/create",

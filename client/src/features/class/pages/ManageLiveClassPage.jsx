@@ -1,4 +1,3 @@
-import { useState } from "react";
 import ManageClass from "../components/ManageLiveClass";
 import useLiveCourse from "../hooks/useLiveCourses";
 import { useNavigate } from "react-router-dom";
@@ -7,7 +6,6 @@ import usePagination from "../../../shared/hooks/usePagination";
 
 const ManageLiveclassRoom = () => {
   const { listCourseLive, error, loading } = useLiveCourse();
-  const [selectedCourseId, setSelectedCourseId] = useState("");
   const navigate = useNavigate();
   const pagination = usePagination(listCourseLive, 3);
   return (
@@ -17,8 +15,6 @@ const ManageLiveclassRoom = () => {
         error={error}
         loading={loading}
         navigate={navigate}
-        selectedCourseId={selectedCourseId}
-        setSelectedCourseId={setSelectedCourseId}
       />
       {!loading && listCourseLive?.length > 0 && (
         <div className="max-w-7xl mx-auto px-4 mt-6">

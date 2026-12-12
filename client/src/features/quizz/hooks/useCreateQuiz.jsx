@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CreateQuiz } from "../../lesson/api/lession-api";
 import { GetCourseForQuizz } from "../api/quizz-api";
 
-const useCreateQuizz = () => {
+const useCreateQuizz = (mode = "recorded") => {
   const [error, setError] = useState(null);
   const [notification, setNotification] = useState("");
   const [courses, setCourses] = useState([]);
@@ -23,14 +23,21 @@ const useCreateQuizz = () => {
     const getCourse = async () => {
       try {
         const result = await GetCourseForQuizz();
-        setCourses(result ? result : []);
+        const lessons = Array.isArray(result) ? result : [];
+        setCourses(
+          lessons.filter((lesson) =>
+            mode === "class"
+              ? Boolean(lesson.classId)
+              : !lesson.classId && lesson.courseId?.type === "recorded",
+          ),
+        );
       } catch (error) {
         const message = error.response?.data?.message || "Đã xảy ra lỗi!";
         setError(message);
       }
     };
     getCourse();
-  }, []);
+  }, [mode]);
 
   return { error, Lession, notification, courses };
 };

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import { Menu } from "lucide-react";
@@ -7,12 +7,18 @@ import useDashboats from "../../features/dashboard/hooks/useDashboats";
 import CornerOrangeButton from "./components/ButtonInfor";
 import AssistantChat from "../../features/ai-assistant/components/AssistantChat";
 
+const MemoAssistantChat = memo(AssistantChat);
+
 const Dashboard = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const assistantContextRef = useRef(null);
   const getLessonContext = useCallback(() => assistantContextRef.current?.() || null, []);
   const { dashboard, setDashboard, loading } = useDashboats();
+  const outletContext = useMemo(
+    () => ({ dashboard, setDashboard, loading, assistantContextRef }),
+    [dashboard, setDashboard, loading],
+  );
   return (
     <div
       className="relative min-h-screen flex overflow-hidden"
@@ -25,6 +31,7 @@ const Dashboard = () => {
       <div className="fixed w-[600px] h-[600px] -bottom-[150px] -right-[150px] rounded-full bg-orb-2 pointer-events-none z-0 opacity-50" />
       <div className="fixed w-[500px] h-[500px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-orb-3 pointer-events-none z-0 opacity-40" />
       <div className="fixed inset-0 bg-mesh pointer-events-none z-0" />
+      <div className="app-page-blue-glow fixed inset-0 pointer-events-none z-0" />
 
       <Sidebar
         collapsed={collapsed}
@@ -35,7 +42,7 @@ const Dashboard = () => {
       />
 
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out z-10 ${collapsed ? "md:ml-[74px]" : "md:ml-[225px]"} ml-0`}
+        className={`flex-1 flex flex-col min-w-0 z-10 ${collapsed ? "md:ml-[74px]" : "md:ml-[225px]"} ml-0`}
       >
         <main className="relative flex-1 p-2.5 md:p-3.5 overflow-x-hidden">
           {/* Top bar controls on mobile */}
@@ -51,10 +58,10 @@ const Dashboard = () => {
           </div>
 
           <CornerOrangeButton dashboard={dashboard} />
-          <Outlet context={{ dashboard, setDashboard, loading, assistantContextRef }} />
+          <Outlet context={outletContext} />
         </main>
       </div>
-      <AssistantChat getLessonContext={getLessonContext} />
+      <MemoAssistantChat getLessonContext={getLessonContext} />
     </div>
   );
 };

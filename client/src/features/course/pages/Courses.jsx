@@ -114,7 +114,7 @@ const Courses = ({ mode }) => {
 
   const pagination = usePagination(currentList, 9);
   return (
-    <div className="w-full min-h-screen py-2 md:py-3">
+    <div className="w-full min-h-screen">
       {mode == "all" ? (
         <CoursesForm
           mode={mode}

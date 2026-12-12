@@ -32,6 +32,10 @@ const quizzRoutes = [
     element: <CreateExamPage />,
   },
   {
+    path: "create_quizz/class",
+    element: <CreateExamPage mode="class" />,
+  },
+  {
     path: "student/quizzes",
     element: <StudentQuizListPage />,
   },

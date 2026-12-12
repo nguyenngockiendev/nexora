@@ -4,6 +4,7 @@ import LiveclassRoom from "../pages/LiveClassRoomPage";
 import ManageClassStudents from "../pages/ManageClassStudent";
 import ManageLiveclassRoom from "../pages/ManageLiveClassPage";
 import MyClass from "../pages/MyClassPage";
+import SelectCourseForClassPage from "../pages/SelectCourseForClassPage";
 
 const ClassRoutes = [
   {
@@ -17,6 +18,10 @@ const ClassRoutes = [
   {
     path: "my/class",
     element: <ManageLiveclassRoom />,
+  },
+  {
+    path: "my/class/create",
+    element: <SelectCourseForClassPage />,
   },
   {
     path: "live/class/:classId/item",

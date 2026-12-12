@@ -2,7 +2,6 @@ import { useNavigate, useParams, useOutletContext } from "react-router-dom";
 import "../../quizz/style/CreateExamPage.css";
 import LessionTableLession from "../components/LessionTableDetails";
 import ExamBankTab from "../components/ExamBankTab";
-import useInsCurr from "../hooks/useInsCurr";
 import useDeleteLessionbyid from "../hooks/useDeletelession";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
@@ -12,24 +11,24 @@ import useUpdatelession from "../hooks/useUpdatelession";
 import usePagination from "../../../shared/hooks/usePagination";
 import PaginationForm from "../../../shared/components/PaginationForm";
 import {
-  saveClassLessonOrder,
   GetLessionDetails,
   RetryLessonNormalization,
 } from "../api/lession-api";
 
 const InstructorCurriculumPage = () => {
-  const { courseId, classId } = useParams();
-  return <Curriculum key={classId || courseId} courseId={courseId} classId={classId} />;
+  const { courseId } = useParams();
+  return <Curriculum key={courseId} courseId={courseId} />;
 };
 
-const Curriculum = ({ courseId, classId }) => {
+const Curriculum = ({ courseId }) => {
   const navigate = useNavigate();
   const { dashboard } = useOutletContext() || {};
   const role = dashboard?.role;
 
   const [activeTab, setActiveTab] = useState("lessons"); 
   const [searchTerm, setSearchTerm] = useState("");
-  const { loading, error, detaisLession } = useInsCurr(courseId, classId);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [arrLession, setArrlession] = useState([]);
   const [process, setProcess] = useState(0);
   const socket = useShareSocket();
@@ -70,10 +69,22 @@ const Curriculum = ({ courseId, classId }) => {
   }, [socket]);
 
   useEffect(() => {
-    if (detaisLession) {
-      setArrlession(detaisLession);
-    }
-  }, [detaisLession]);
+    let active = true;
+    const loadLessons = async () => {
+      try {
+        const result = await GetLessionDetails(courseId);
+        if (active) setArrlession(result);
+      } catch (error) {
+        if (active) setError(error.response?.data?.message || "Chưa tải được bài học.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadLessons();
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
 
   useEffect(() => {
     if (!hasProcessingLesson) return;
@@ -81,7 +92,7 @@ const Curriculum = ({ courseId, classId }) => {
     let timer;
     const refresh = async () => {
       try {
-        const lessons = await GetLessionDetails(courseId, classId);
+        const lessons = await GetLessionDetails(courseId);
         if (stopped) return;
         const byId = new Map(lessons.map((lesson) => [lesson._id, lesson]));
         setArrlession((prev) =>
@@ -103,7 +114,7 @@ const Curriculum = ({ courseId, classId }) => {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [courseId, classId, hasProcessingLesson]);
+  }, [courseId, hasProcessingLesson]);
 
   const filterLession = arrLession.filter((lession) => {
     return (
@@ -176,25 +187,6 @@ const Curriculum = ({ courseId, classId }) => {
     setSelectedLessonId(selectedLesson._id);
   };
 
-  const [savingOrder, setSavingOrder] = useState(false);
-  const moveLesson = async (lessonId, direction) => {
-    const from = arrLession.findIndex((lesson) => lesson._id === lessonId);
-    const to = from + direction;
-    if (savingOrder || from < 0 || to < 0 || to >= arrLession.length) return;
-    const ordered = [...arrLession];
-    [ordered[from], ordered[to]] = [ordered[to], ordered[from]];
-    setSavingOrder(true);
-    try {
-      await saveClassLessonOrder(courseId, classId, ordered.map((lesson) => lesson._id));
-      const positions = new Map(ordered.map((lesson, index) => [lesson._id, index + 1]));
-      setArrlession((prev) => prev.map((lesson) => ({ ...lesson, order: positions.get(lesson._id) ?? lesson.order })).sort((a, b) => a.order - b.order));
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Chưa thể đổi thứ tự bài học.");
-    } finally {
-      setSavingOrder(false);
-    }
-  };
-
   const onClose = () => setSelectedLessonId(null);
   const pagination = usePagination(filterLession, 7);
 
@@ -210,11 +202,6 @@ const Curriculum = ({ courseId, classId }) => {
             navigate={navigate}
             curriculum={pagination.currentData}
             courseId={courseId}
-            classId={classId}
-            moveLesson={moveLesson}
-            savingOrder={savingOrder}
-            firstLessonId={arrLession[0]?._id}
-            lastLessonId={arrLession.at(-1)?._id}
             loading={loading}
             error={error}
             searchTerm={searchTerm}
@@ -228,7 +215,7 @@ const Curriculum = ({ courseId, classId }) => {
           />
           {!loading && filterLession?.length > 0 && (
             <div className="max-w-7xl mx-auto px-4 mt-6">
-              <PaginationForm pagination={pagination} itemName="khóa học" />
+              <PaginationForm pagination={pagination} itemName="bài học" />
             </div>
           )}
         </>
