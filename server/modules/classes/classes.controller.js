@@ -11,11 +11,13 @@ const {
   GetAllClassesForInstructor,
   TrackingAssignments,
   GradeStudentSubmission,
+  GetQuizzforschedule,
 } = require("./classes.service");
 const uploadFile = require("../../services/upload.service");
 
 const converttime = (time) => {
-  if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return NaN;
+  if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+    return NaN;
   const [hour, minute] = time.split(":").map(Number);
   return hour * 60 + minute;
 };
@@ -230,7 +232,18 @@ const GradeAssignmentSubmission = async (req, res) => {
   }
 };
 
+const GetStudentWeekSchedule = async (req, res) => {
+  try {
+    const result = await GetQuizzforschedule({ userId: req.user.userId });
+    res.status(200).json(result);
+  } catch (error) {
+    console.log(error);
+    res.status(error.status || 500).json({ message: error.message });
+  }
+};
+
 module.exports = {
+  GetStudentWeekSchedule,
   GradeAssignmentSubmission,
   GetTrackingAssignments,
   GetAllLiveClasses,

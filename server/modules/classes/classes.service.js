@@ -4,6 +4,92 @@ const user = require("../users/Users");
 const classs = require("./Class");
 const Assignments = require("./Assignments");
 const AssignmentSubmissions = require("./AssignmentSubmissions");
+const StudyDay = require("../progress/StudyDay");
+
+const GetscheduleforStudent = async (data) => {
+  try {
+    const mapday = {
+      Sunday: 6,
+      Monday: 0,
+      Tuesday: 1,
+      Wednesday: 2,
+      Thursday: 3,
+      Friday: 4,
+      Saturday: 5,
+    };
+    const mapweekday = [
+      { day: "Thứ 2", classes: [] },
+      { day: "Thứ 3", classes: [] },
+      { day: "Thứ 4", classes: [] },
+      { day: "Thứ 5", classes: [] },
+      { day: "Thứ 6", classes: [] },
+      { day: "Thứ 7", classes: [] },
+      { day: "Chủ nhật", classes: [] },
+    ];
+    const today = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const monday = new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate() - ((today.getUTCDay() + 6) % 7),
+      ),
+    );
+    for (let index = 0; index < mapweekday.length; index++) {
+      const date = new Date(monday);
+      date.setUTCDate(monday.getUTCDate() + index);
+      mapweekday[index].date = date.toISOString().slice(0, 10);
+    }
+    const isStudent = await errollment.find({
+      userId: data.userId,
+      type: "live",
+      status: { $in: ["active", "completed"] },
+    });
+    const idsErr = isStudent.map((id) => id.classId);
+    const studentinClass = await classs.find({
+      _id: {
+        $in: idsErr,
+      },
+      isLocked: { $ne: true },
+      status: { $in: ["open", "ongoing"] },
+    });
+    for (const day of studentinClass) {
+      const days = day.schedule.day;
+      const index = mapday[days];
+      if (index === undefined) continue;
+      const classDate = new Date(`${mapweekday[index].date}T00:00:00.000Z`);
+      const startDate = new Date(day.startDate);
+      const endDate = new Date(day.endDate);
+      startDate.setUTCHours(0, 0, 0, 0);
+      endDate.setUTCHours(0, 0, 0, 0);
+      if (classDate < startDate || classDate > endDate) continue;
+      mapweekday[index].classes.push(day);
+    }
+    return mapweekday;
+  } catch (error) {
+    throw error;
+  }
+};
+const GetQuizzforschedule = async (data) => {
+  try {
+    const mapweekday = await GetscheduleforStudent(data);
+    const studyDays = await StudyDay.find({
+      userId: data.userId,
+      studyDate: {
+        $gte: mapweekday[0].date,
+        $lte: mapweekday[6].date,
+      },
+    })
+      .select("studyDate")
+      .lean();
+
+    for (const day of mapweekday) {
+      day.studied = studyDays.some((study) => study.studyDate === day.date);
+    }
+    return mapweekday;
+  } catch (error) {
+    throw error;
+  }
+};
 
 const ValidateClassSchedule = async (data, classId) => {
   const days = {
@@ -781,6 +867,7 @@ const GradeStudentSubmission = async (data) => {
 };
 
 module.exports = {
+  GetQuizzforschedule,
   GradeStudentSubmission,
   TrackingAssignments,
   GetAllClassesForInstructor,

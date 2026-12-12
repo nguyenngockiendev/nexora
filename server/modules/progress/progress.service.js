@@ -6,6 +6,7 @@ const Enrollments = require("../enrollments/Enrollments");
 const ProcessLessons = require("./ProcessLessons");
 const Class = require("../classes/Class");
 const QuizAttempts = require("../quizzes/QuizAttempts");
+const StudyDay = require("./StudyDay");
 
 const SaveLessonProgress = async (data) => {
   try {
@@ -18,10 +19,16 @@ const SaveLessonProgress = async (data) => {
     if (!lessionDuration) {
       throw { message: "lession không tồn tại!" };
     }
-    if (String(lessionDuration.courseId) !== String(data.courseId)) throw { status: 400, message: "Bài học không thuộc khóa này." };
+    if (String(lessionDuration.courseId) !== String(data.courseId))
+      throw { status: 400, message: "Bài học không thuộc khóa này." };
     if (lessionDuration.classId) {
-      await requireClassAccess(lessionDuration.classId, data.courseId, data.userId);
-      if (lessionDuration.isLocked) throw { status: 403, message: "Bài học đang bị khóa." };
+      await requireClassAccess(
+        lessionDuration.classId,
+        data.courseId,
+        data.userId,
+      );
+      if (lessionDuration.isLocked)
+        throw { status: 403, message: "Bài học đang bị khóa." };
     }
 
     const percen = Math.floor(
@@ -33,6 +40,9 @@ const SaveLessonProgress = async (data) => {
       completed = true;
       date = Date.now();
     }
+    const studyDate = new Date(Date.now() + 7 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
     const result = await ProcessLesson.findOneAndUpdate(
       {
         userId: data.userId,
@@ -49,6 +59,16 @@ const SaveLessonProgress = async (data) => {
       },
       { returnDocument: "after", upsert: true },
     );
+    await StudyDay.updateOne(
+      { userId: data.userId, studyDate: studyDate },
+
+      {
+        $addToSet: {
+          videoLessonIds: lessionDuration._id,
+        },
+      },
+      { upsert: true },
+    );
     return result;
   } catch (error) {
     console.log(error);
@@ -58,7 +78,6 @@ const SaveLessonProgress = async (data) => {
 
 const getLessonProgress = async (data) => {
   try {
-
     const process = await ProcessLesson.findOne({
       userId: data.userId,
       lessonId: data.lessonId,
@@ -75,9 +94,12 @@ const getLessonProgress = async (data) => {
 
 const getAllLessonProgress = async (data) => {
   try {
-
-    if (data.classId) await requireClassAccess(data.classId, data.courseId, data.userId);
-    const lessonIds = await Lessons.distinct("_id", { courseId: data.courseId, classId: data.classId || null });
+    if (data.classId)
+      await requireClassAccess(data.classId, data.courseId, data.userId);
+    const lessonIds = await Lessons.distinct("_id", {
+      courseId: data.courseId,
+      classId: data.classId || null,
+    });
     const processes = await ProcessLesson.find({
       lessonId: { $in: lessonIds },
       userId: data.userId,
@@ -103,7 +125,11 @@ const GetrecentLession = async (data) => {
     }
     if (item.lessonId.classId) {
       try {
-        await requireClassAccess(item.lessonId.classId, item.courseId._id, data.userId);
+        await requireClassAccess(
+          item.lessonId.classId,
+          item.courseId._id,
+          data.userId,
+        );
       } catch (error) {
         if ([403, 404].includes(error.status)) return null;
         throw error;
@@ -170,7 +196,11 @@ const DashboartforStudent = async (data) => {
           completed: true,
         })
           .populate("courseId")
-          .populate({ path: "lessonId", match: { classId: item.classId?._id || null }, select: "title order duration" })
+          .populate({
+            path: "lessonId",
+            match: { classId: item.classId?._id || null },
+            select: "title order duration",
+          })
           .lean();
         const classLive = await Class.find({ courseId: item.courseId._id })
           .populate("instructorId", "name")
@@ -181,8 +211,11 @@ const DashboartforStudent = async (data) => {
         return {
           course: item.courseId,
           CourseEnroill: result.length,
-          LessonsSuccess: toatalLessionsucsecc.filter((entry) => entry.lessonId).length,
-          LessonsSuccessData: toatalLessionsucsecc.filter((entry) => entry.lessonId),
+          LessonsSuccess: toatalLessionsucsecc.filter((entry) => entry.lessonId)
+            .length,
+          LessonsSuccessData: toatalLessionsucsecc.filter(
+            (entry) => entry.lessonId,
+          ),
           ClassLive: classLive.length,
           ClassLiveData: classLive,
           AvgQuizz: avgScore,

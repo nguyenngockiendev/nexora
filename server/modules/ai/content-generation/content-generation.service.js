@@ -29,7 +29,13 @@ const generateQuizAI = async (data) => {
       throw { status: 404, message: "Bài học này ko tồn tại!" };
     }
 
-    if (ExisLession.classId) await requireClassAccess(ExisLession.classId, ExisLession.courseId, data.userId, true);
+    if (ExisLession.classId)
+      await requireClassAccess(
+        ExisLession.classId,
+        ExisLession.courseId,
+        data.userId,
+        true,
+      );
     const Exitstranc = await LessonNormalizedContent.findOne({
       lessonId: ExisLession._id,
       status: "READY",
@@ -188,6 +194,7 @@ const LessonNormalized = async (lessonId) => {
   const chunks = await LessonTranscripts.find({ lessonId }).sort({
     chunkIndex: 1,
   });
+
   if (
     chunks.length === 0 ||
     chunks.some((chunk) => chunk.status !== "DONE" || !chunk.text?.trim())
@@ -226,55 +233,100 @@ const LessonNormalized = async (lessonId) => {
     }
 
     const input = chunks.map(({ chunkIndex, text }) => ({ chunkIndex, text }));
-    const sourceIndexes = new Set(input.map(({ chunkIndex }) => chunkIndex));
-    const prompt = NormalizeTranscriptPrompt(input);
+    const groups = [];
+    let group = [];
+    for (const chunk of input) {
+      const character = JSON.stringify([...group, chunk]).length;
+      if (group.length > 0 && character > 10000) {
+        groups.push(group);
+        group = [];
+      }
+      group.push(chunk);
+    }
+    if (group.length > 0) groups.push(group);
+
     const retryDelays = [2000, 5000];
-    let result;
-    for (let attempt = 0; ; attempt++) {
-      try {
-        result = await QuizzGenWithAI(prompt);
-        break;
-      } catch (error) {
-        if (error.status !== 503 || attempt === retryDelays.length) throw error;
-        await wait(retryDelays[attempt]);
-        const active = await LessonNormalizedContent.exists({
-          _id: run._id,
-          status: "PROCESSING",
+    const normalizedChunks = [];
+    for (let i = 0; i < groups.length; i++) {
+      const currentGroup = groups[i];
+      const chunksForAI = [...currentGroup];
+
+      if (i > 0) {
+        const previousGroup = groups[i - 1];
+        chunksForAI.unshift(previousGroup[previousGroup.length - 1]);
+      }
+
+      if (i < groups.length - 1) {
+        chunksForAI.push(groups[i + 1][0]);
+      }
+
+      const coreStart = currentGroup[0].chunkIndex;
+      const coreEnd = currentGroup[currentGroup.length - 1].chunkIndex;
+
+      const sourceIndexes = new Set(
+        chunksForAI.map(({ chunkIndex }) => chunkIndex),
+      );
+      const prompt = NormalizeTranscriptPrompt(chunksForAI, coreStart, coreEnd);
+      let result;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          result = await QuizzGenWithAI(prompt);
+          break;
+        } catch (error) {
+          if (error.status !== 503 || attempt === retryDelays.length)
+            throw error;
+          await wait(retryDelays[attempt]);
+          const active = await LessonNormalizedContent.exists({
+            _id: run._id,
+            status: "PROCESSING",
+          });
+          if (!active) return null;
+        }
+      }
+      if (!Array.isArray(result?.normalizedChunks)) {
+        throw new Error("AI không trả về nội dung chuẩn hóa hợp lệ!");
+      }
+
+      for (const item of result.normalizedChunks) {
+        if (
+          typeof item?.title !== "string" ||
+          !item.title.trim() ||
+          typeof item.content !== "string" ||
+          !item.content.trim() ||
+          !Array.isArray(item.sources) ||
+          item.sources.length === 0
+        ) {
+          throw new Error(
+            `Nhóm ${i + 1}/${groups.length}, mục ${normalizedChunks.length + 1} thiếu title, content hoặc sources!`,
+          );
+        }
+        const itemSources = item.sources.map((source) =>
+          Number.isInteger(source) ? source : source?.chunkIndex,
+        );
+        const lastSource = Math.max(...itemSources);
+        if (
+          itemSources.some((chunkIndex) => !sourceIndexes.has(chunkIndex)) ||
+          lastSource < coreStart ||
+          lastSource > coreEnd
+        ) {
+          throw new Error(
+            `Nhóm ${i + 1}/${groups.length}, vùng ${coreStart}-${coreEnd}: sources ${JSON.stringify(item.sources)} không hợp lệ!`,
+          );
+        }
+
+        normalizedChunks.push({
+          index: normalizedChunks.length,
+          title: item.title.trim(),
+          content: item.content.trim(),
+          sources: [...new Set(itemSources)]
+            .sort((a, b) => a - b)
+            .map((chunkIndex) => ({ chunkIndex })),
         });
-        if (!active) return null;
       }
     }
-    if (
-      !Array.isArray(result?.normalizedChunks) ||
-      !result.normalizedChunks.length
-    ) {
+    if (normalizedChunks.length === 0) {
       throw new Error("AI không trả về nội dung chuẩn hóa!");
     }
-
-    const normalizedChunks = result.normalizedChunks.map((item, index) => {
-      if (
-        typeof item?.title !== "string" ||
-        !item.title.trim() ||
-        typeof item.content !== "string" ||
-        !item.content.trim() ||
-        !Array.isArray(item.sources) ||
-        item.sources.length === 0 ||
-        item.sources.some((source) => !sourceIndexes.has(source?.chunkIndex))
-      ) {
-        throw new Error(
-          `Mục chuẩn hóa ${index + 1} thiếu nội dung hoặc có nguồn không hợp lệ!`,
-        );
-      }
-
-      return {
-        index,
-        title: item.title.trim(),
-        content: item.content.trim(),
-        sources: [...new Set(item.sources.map(({ chunkIndex }) => chunkIndex))]
-          .sort((a, b) => a - b)
-          .map((chunkIndex) => ({ chunkIndex })),
-      };
-    });
 
     return await LessonNormalizedContent.findOneAndUpdate(
       { _id: run._id, status: "PROCESSING" },

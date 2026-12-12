@@ -17,9 +17,17 @@ const {
   GetAllLiveClasses,
   GetTrackingAssignments,
   GradeAssignmentSubmission,
+  GetStudentWeekSchedule,
 } = require("./classes.controller");
 const { SenMessLimit } = require("./messages.controller");
 const upload = require("../../Middleware/Uploadfile");
+
+Router.get(
+  "/student/week-schedule",
+  authMiddleware,
+  checkRole("student"),
+  GetStudentWeekSchedule,
+);
 
 Router.post(
   "/create-class/:courseId",

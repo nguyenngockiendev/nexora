@@ -9,20 +9,22 @@ const QuizAttempts = require("./QuizAttempts");
 const AssignmentSubmissions = require("../classes/AssignmentSubmissions");
 const Assignments = require("../classes/Assignments");
 const Class = require("../classes/Class");
-
-
-
-
+const StudyDay = require("../progress/StudyDay");
 
 const CreateQuizByIntructor = async (data) => {
   try {
-
     const checkLession = await Lessons.findById(data?.lessonId);
     if (!checkLession) {
       throw { status: 404, message: "Bài học không tồn tại!" };
     }
 
-    if (checkLession.classId) await requireClassAccess(checkLession.classId, checkLession.courseId, data.userId, true);
+    if (checkLession.classId)
+      await requireClassAccess(
+        checkLession.classId,
+        checkLession.courseId,
+        data.userId,
+        true,
+      );
     const isOwner = await Courses.findOne({
       _id: checkLession.courseId,
       instructor: data.userId,
@@ -50,7 +52,8 @@ const CreateQuizByIntructor = async (data) => {
     if (error.code === 11000 && error.keyPattern?.lessonId) {
       throw {
         status: 409,
-        message: "Bài học đã có quiz. Hãy chọn lại bài học để cập nhật quiz hiện có.",
+        message:
+          "Bài học đã có quiz. Hãy chọn lại bài học để cập nhật quiz hiện có.",
       };
     }
     throw error;
@@ -60,15 +63,28 @@ const CreateQuizByIntructor = async (data) => {
 const GetQuizzById = async (data) => {
   try {
     const lesson = await Lessons.findById(data.lessonId);
-    if (!lesson || (lesson.classId && lesson.isLocked && data.role === "student")) throw { status: 404, message: "Bài học không khả dụng." };
-    if (lesson.classId) await requireClassAccess(lesson.classId, lesson.courseId, data.userId, data.role !== "student");
+    if (
+      !lesson ||
+      (lesson.classId && lesson.isLocked && data.role === "student")
+    )
+      throw { status: 404, message: "Bài học không khả dụng." };
+    if (lesson.classId)
+      await requireClassAccess(
+        lesson.classId,
+        lesson.courseId,
+        data.userId,
+        data.role !== "student",
+      );
     if (lesson.classId && data.role === "student") {
       const attempt = await QuizAttempts.findOne({
         lessonId: data.lessonId,
         studentId: data.userId,
       });
       if (attempt?.status === "submitted") {
-        throw { status: 403, message: "Giảng viên chưa mở lượt làm lại bài kiểm tra này!" };
+        throw {
+          status: 403,
+          message: "Giảng viên chưa mở lượt làm lại bài kiểm tra này!",
+        };
       }
     }
     const res = await quizz
@@ -113,7 +129,13 @@ const UpdateQuizzbyIntructor = async (data) => {
       };
     }
 
-    if (checkLession.classId) await requireClassAccess(checkLession.classId, checkLession.courseId, data.userId, true);
+    if (checkLession.classId)
+      await requireClassAccess(
+        checkLession.classId,
+        checkLession.courseId,
+        data.userId,
+        true,
+      );
     const update = await quizz.findOneAndUpdate(
       { lessonId: data?.lessonId },
       {
@@ -135,15 +157,26 @@ const CreateAttempQuiz = async (data) => {
     const quiz = await quizz.findOne({ lessonId: data.lessonId });
     if (!quiz) throw { status: 404, message: "Không tìm thấy quiz." };
     const lesson = await Lessons.findById(data.lessonId);
-    if (!lesson || (lesson.classId && lesson.isLocked)) throw { status: 404, message: "Không tìm thấy bài học." };
-    if (lesson.classId) await requireClassAccess(lesson.classId, lesson.courseId, data.id);
+    if (!lesson || (lesson.classId && lesson.isLocked))
+      throw { status: 404, message: "Không tìm thấy bài học." };
+    if (lesson.classId)
+      await requireClassAccess(lesson.classId, lesson.courseId, data.id);
     const ids = Object.keys(data.answers);
 
     const questions = quiz.questions.filter((question) =>
       ids.includes(question._id.toString()),
     );
-
-    if (!lesson.classId && !await errollment.exists({ userId: data.id, courseId: quiz.courseId, status: "active" })) {
+    const studyDate = new Date(Date.now() + 7 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    if (
+      !lesson.classId &&
+      !(await errollment.exists({
+        userId: data.id,
+        courseId: quiz.courseId,
+        status: "active",
+      }))
+    ) {
       throw { status: 404, message: "Bạn chưa đăng ký khóa học này!" };
     }
     let correctCount = 0;
@@ -171,7 +204,10 @@ const CreateAttempQuiz = async (data) => {
     });
     if (IsExitAttemps) {
       if (lesson.classId && IsExitAttemps.status !== "retake") {
-        throw { status: 403, message: "Giảng viên chưa mở lượt làm lại bài kiểm tra này!" };
+        throw {
+          status: 403,
+          message: "Giảng viên chưa mở lượt làm lại bài kiểm tra này!",
+        };
       }
       const result = {
         answers,
@@ -184,16 +220,25 @@ const CreateAttempQuiz = async (data) => {
       };
       const filter = { _id: IsExitAttemps._id };
       if (lesson.classId) filter.status = "retake";
-      const update = await QuizAttempts.findOneAndUpdate(
-        filter,
-        result,
-        {
-          new: true,
-        },
-      );
+      const update = await QuizAttempts.findOneAndUpdate(filter, result, {
+        new: true,
+      });
       if (!update) {
         throw { status: 409, message: "Lượt làm lại không còn khả dụng!" };
       }
+
+      await StudyDay.updateOne(
+        {
+          userId: data.id,
+          studyDate: studyDate,
+        },
+        {
+          $addToSet: { quizIds: quiz._id },
+        },
+        {
+          upsert: true,
+        },
+      );
       return update;
     }
     const result = {
@@ -211,7 +256,18 @@ const CreateAttempQuiz = async (data) => {
     };
 
     const attempsId = await new attempQuizz(result).save();
-
+    await StudyDay.updateOne(
+      {
+        userId: data.id,
+        studyDate: studyDate,
+      },
+      {
+        $addToSet: { quizIds: quiz._id },
+      },
+      {
+        upsert: true,
+      },
+    );
     return attempsId;
   } catch (error) {
     console.log(error);
@@ -260,7 +316,7 @@ const GetCourse = async (data) => {
     })
       .select("title status duration type classId")
       .populate("classId", "className")
-      .populate("courseId", "title")
+      .populate("courseId", "title type")
       .lean();
     if (listLession.length === 0) {
       throw { status: 404, message: "bài học không tồn tại" };
@@ -293,7 +349,11 @@ const GetQuizzbyStudent = async (data) => {
         const course = item.courseId;
         if (!course) return null;
 
-        const less = await Lessons.find({ courseId: course._id, classId: item.classId || null, isLocked: { $ne: true } })
+        const less = await Lessons.find({
+          courseId: course._id,
+          classId: item.classId || null,
+          isLocked: { $ne: true },
+        })
           .select("title")
           .lean();
 
@@ -430,7 +490,9 @@ const TrackingQuizz = async (data) => {
       throw { status: 404, message: "Bạn không có quyền vào nguồn này!" };
     }
 
-    const lessonIds = await Lessons.find({ classId: data.classId }).distinct("_id");
+    const lessonIds = await Lessons.find({ classId: data.classId }).distinct(
+      "_id",
+    );
     const quizzes = await Quizz.find({ lessonId: { $in: lessonIds } })
       .populate("lessonId", "title")
       .lean();
@@ -514,7 +576,10 @@ const UpdateAttempQuizz = async (data) => {
       throw { status: 404, message: "Lượt làm không thuộc khóa học này!" };
     }
     if (!attempt.classId) {
-      throw { status: 400, message: "Quiz khóa video tự học không cần giảng viên mở lượt làm lại!" };
+      throw {
+        status: 400,
+        message: "Quiz khóa video tự học không cần giảng viên mở lượt làm lại!",
+      };
     }
     const IsexitCour = await Courses.findOne({
       _id: attempt.courseId,
@@ -551,7 +616,10 @@ const UpdateAttempQuizzAll = async (data) => {
       throw { status: 404, message: "Không tìm thấy bài kiểm tra!" };
     }
     if (!isExitAttemps.classId) {
-      throw { status: 400, message: "Quiz khóa video tự học không cần giảng viên mở lượt làm lại!" };
+      throw {
+        status: 400,
+        message: "Quiz khóa video tự học không cần giảng viên mở lượt làm lại!",
+      };
     }
     const IsexitCour = await Courses.findOne({
       _id: isExitAttemps.courseId,
@@ -581,7 +649,6 @@ const UpdateAttempQuizzAll = async (data) => {
     throw error;
   }
 };
-
 
 module.exports = {
   UpdateAttempQuizz,
