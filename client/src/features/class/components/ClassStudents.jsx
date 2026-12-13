@@ -1,403 +1,118 @@
-import {
-  ArrowLeft,
-  Search,
-  Users,
-  UserCheck,
-  UserX,
-  Trash2,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  Mail,
-  Phone,
-} from "lucide-react";
 import { useState } from "react";
+import {
+  ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, Eye, Mail,
+  Search, Trash2, UserCheck, UserPlus, Users, UserX, X,
+} from "lucide-react";
+import "./ClassStudents.css";
+
+const PAGE_SIZE = 8;
+
+const getStudentId = (item) => String(item?.userId?._id || item?._id || "");
+const formatDate = (value) => value
+  ? new Date(value).toLocaleDateString("vi-VN")
+  : "Chưa cập nhật";
+
+const StudentAvatar = ({ item, large = false }) => (
+  <span className={`class-students-avatar ${large ? "is-large" : ""}`}>
+    {item?.userId?.avatar
+      ? <img src={item.userId.avatar} alt="" />
+      : <span>{item?.userId?.name?.charAt(0)?.toUpperCase() || "H"}</span>}
+    {item?.status === "active" && <i aria-label="Đang học" />}
+  </span>
+);
 
 const ClassStudents = ({
-  liststudents,
-  error,
-  loading,
-  handremoveStudent,
-  navigate,
+  liststudents, error, loading, handremoveStudent, handRestoreStudent,
+  navigate, className: classTitle,
 }) => {
-  const classid = liststudents?.Refectstudent;
-  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const active = Array.isArray(liststudents?.student) ? liststudents.student : [];
+  const inactive = Array.isArray(liststudents?.studentinactive) ? liststudents.studentinactive : [];
+  const allStudents = [...active, ...inactive];
+  const source = filter === "active" ? active : filter === "inactive" ? inactive : allStudents;
+  const query = search.trim().toLocaleLowerCase("vi-VN");
+  const filtered = source.filter((item) =>
+    !query || [item?.userId?.name, item?.userId?.email].some((value) =>
+      value?.toLocaleLowerCase("vi-VN").includes(query),
+    ),
+  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const selected = filtered.find((item) => getStudentId(item) === selectedId) || pageItems[0] || null;
+
+  const changeFilter = (value) => {
+    setFilter(value);
+    setPage(1);
+    setSelectedId(null);
+  };
+
+  const changeSearch = (value) => {
+    setSearch(value);
+    setPage(1);
+    setSelectedId(null);
+  };
+
+  const openDetails = (item) => {
+    setSelectedId(getStudentId(item));
+    setDetailsOpen(true);
+  };
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* ── Page Header ── */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h3 className="text-3xl font-black mb-1" style={{ color: "#1e293b" }}>
-            Quản Lý Học Viên
-          </h3>
-          <p className="text-sm font-medium" style={{ color: "#64748b" }}>
-            Danh sách và quản lý các học viên tham gia lớp học này
-          </p>
-        </div>
+    <div className="class-students-page">
+      <header className="class-students-header">
+        <div><h1>Quản lý học viên</h1><p>{classTitle ? `${classTitle} · ` : ""}Theo dõi thành viên lớp</p></div>
+        <button type="button" className="class-students-back" onClick={() => navigate(-1)}><ArrowLeft size={19} /> Quay lại lớp học</button>
+      </header>
 
-        <button
-          onClick={() => window.history.back()}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold transition-all hover:bg-white hover:-translate-x-1 hover:shadow-md cursor-pointer"
-          style={{
-            background: "rgba(255,255,255,0.6)",
-            border: "1px solid rgba(255,255,255,0.8)",
-            color: "#475569",
-          }}
-        >
-          <ArrowLeft size={18} /> Quay lại lớp học
-        </button>
+      <section className="class-students-stats" aria-label="Thống kê học viên">
+        <div className="class-students-stat"><span className="class-students-stat-icon is-blue"><Users size={29} /></span><div><p>Tổng học viên</p><strong>{liststudents?.totalStudents ?? 0}</strong></div></div>
+        <div className="class-students-stat"><span className="class-students-stat-icon is-green"><UserCheck size={29} /></span><div><p>Đang học</p><strong>{liststudents?.activeStudents ?? 0}</strong></div></div>
+        <div className="class-students-stat"><span className="class-students-stat-icon is-rose"><UserX size={29} /></span><div><p>Đã rời lớp</p><strong>{liststudents?.inactiveStudents ?? 0}</strong></div></div>
+      </section>
+
+      <div className="class-students-workspace">
+        <section className="class-students-list" aria-labelledby="class-students-list-title">
+          <div className="class-students-toolbar">
+            <h2 id="class-students-list-title"><span><Users size={24} /></span> Danh sách học viên</h2>
+            <div className="class-students-tools">
+              <label className="class-students-search"><Search size={19} /><input value={search} onChange={(event) => changeSearch(event.target.value)} placeholder="Tìm tên hoặc email..." aria-label="Tìm học viên" /></label>
+              <div className="class-students-filters" aria-label="Lọc học viên">
+                <button type="button" className={filter === "all" ? "active" : ""} onClick={() => changeFilter("all")}>Tất cả <b>{liststudents?.totalStudents ?? 0}</b></button>
+                <button type="button" className={filter === "active" ? "active" : ""} onClick={() => changeFilter("active")}>Đang học <b>{liststudents?.activeStudents ?? 0}</b></button>
+                <button type="button" className={filter === "inactive" ? "active" : ""} onClick={() => changeFilter("inactive")}>Đã rời lớp <b>{liststudents?.inactiveStudents ?? 0}</b></button>
+              </div>
+            </div>
+          </div>
+
+          <div className="class-students-table-scroll">
+            <div className="class-students-table">
+              <div className="class-students-table-head"><span>Học viên</span><span>Email</span><span>Ngày tham gia</span><span>Trạng thái</span><span>Thao tác</span></div>
+              {loading ? <div className="class-students-empty">Đang tải danh sách học viên...</div>
+                : error ? <div role="alert" className="class-students-empty is-error">{error}</div>
+                  : pageItems.length ? pageItems.map((item) => <div className={`class-students-row ${selected && getStudentId(selected) === getStudentId(item) ? "is-selected" : ""}`} key={item._id} onClick={() => setSelectedId(getStudentId(item))}>
+                    <div className="class-students-name"><StudentAvatar item={item} /><strong>{item?.userId?.name || "Học viên"}</strong></div>
+                    <span className="class-students-cell-email">{item?.userId?.email || "Chưa cập nhật"}</span>
+                    <span>{formatDate(item?.createdAt)}</span>
+                    <span><b className={`class-students-status ${item?.status === "active" ? "is-active" : "is-inactive"}`}>{item?.status === "active" ? "Đang học" : "Đã rời lớp"}</b></span>
+                    <span className="class-students-row-actions"><button type="button" onClick={(event) => { event.stopPropagation(); openDetails(item); }} aria-label={`Xem chi tiết ${item?.userId?.name || "học viên"}`} title="Xem chi tiết"><Eye size={18} /></button>{item?.status === "active" ? <button type="button" onClick={(event) => { event.stopPropagation(); handremoveStudent(item); }} aria-label={`Đưa ${item?.userId?.name || "học viên"} ra khỏi lớp`} title="Đưa ra khỏi lớp"><Trash2 size={17} /></button> : <button type="button" onClick={(event) => { event.stopPropagation(); handRestoreStudent(item); }} aria-label={`Khôi phục ${item?.userId?.name || "học viên"}`} title="Khôi phục"><UserPlus size={17} /></button>}</span>
+                  </div>) : <div className="class-students-empty">{query ? "Không tìm thấy học viên phù hợp." : filter === "inactive" ? "Chưa có học viên nào rời lớp." : "Chưa có học viên trong nhóm này."}</div>}
+            </div>
+          </div>
+          {totalPages > 1 && <div className="class-students-pagination"><span>Hiển thị {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} trên {filtered.length} học viên</span><div><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} aria-label="Trang trước"><ChevronLeft size={18} /></button><strong>{currentPage} / {totalPages}</strong><button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} aria-label="Trang sau"><ChevronRight size={18} /></button></div></div>}
+        </section>
+
+        <aside className="class-students-profile" aria-label="Thông tin học viên được chọn">
+          <h2><span>ⓘ</span> Thông tin học viên</h2>
+          {selected ? <><div className="class-students-profile-main"><StudentAvatar item={selected} large /><strong>{selected?.userId?.name || "Học viên"}</strong></div><div className="class-students-profile-lines"><p><Mail size={18} /><span>{selected?.userId?.email || "Chưa cập nhật"}</span></p><p><CalendarDays size={18} /><span>Ngày tham gia: <strong>{formatDate(selected?.createdAt)}</strong></span></p><p><UserCheck size={18} /><span>Trạng thái: <b className={`class-students-status ${selected.status === "active" ? "is-active" : "is-inactive"}`}>{selected.status === "active" ? "Đang học" : "Đã rời lớp"}</b></span></p></div><button type="button" className="class-students-profile-action" onClick={() => setDetailsOpen(true)}><Eye size={18} /> Xem chi tiết</button></> : <p className="class-students-profile-empty">Chọn một học viên trong danh sách để xem nhanh thông tin.</p>}
+        </aside>
       </div>
 
-      {/* ── Stats Row ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Total Students */}
-        <div
-          className="flex items-center gap-5 p-6 rounded-[2rem] transition-all hover:-translate-y-1"
-          style={{
-            background: "rgba(255,255,255,0.6)",
-            border: "1px solid rgba(255,255,255,0.8)",
-            backdropFilter: "blur(20px)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.04)",
-          }}
-        >
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-blue-100 text-blue-500 shadow-inner">
-            <Users size={28} />
-          </div>
-          <div>
-            <p
-              className="text-sm font-bold uppercase tracking-wider mb-1"
-              style={{ color: "#94a3b8" }}
-            >
-              Tổng số học viên
-            </p>
-            <h3 className="text-4xl font-black" style={{ color: "#1e293b" }}>
-              {liststudents?.totalStudents || 0}
-            </h3>
-          </div>
-        </div>
-
-        {/* Active Students */}
-        <div
-          className="flex items-center gap-5 p-6 rounded-[2rem] transition-all hover:-translate-y-1"
-          style={{
-            background: "rgba(255,255,255,0.6)",
-            border: "1px solid rgba(255,255,255,0.8)",
-            backdropFilter: "blur(20px)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.04)",
-          }}
-        >
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-emerald-100 text-emerald-500 shadow-inner">
-            <UserCheck size={28} />
-          </div>
-          <div>
-            <p
-              className="text-sm font-bold uppercase tracking-wider mb-1"
-              style={{ color: "#94a3b8" }}
-            >
-              Đang học
-            </p>
-            <h3 className="text-4xl font-black" style={{ color: "#1e293b" }}>
-              {liststudents?.activeStudents || 0}
-            </h3>
-          </div>
-        </div>
-
-        {/* Inactive Students */}
-        <div
-          onClick={() => navigate(`/classes/${classid}/removed-students`)}
-          className="group flex items-center gap-5 p-6 rounded-[2rem] transition-all cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-rose-500/10"
-          style={{
-            background: "rgba(255,255,255,0.6)",
-            border: "1px solid rgba(255,255,255,0.8)",
-            backdropFilter: "blur(20px)",
-            boxShadow: "0 8px 32px rgba(0,0,0,0.04)",
-          }}
-        >
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-rose-50 text-rose-400 group-hover:bg-rose-100 group-hover:text-rose-500 transition-colors shadow-inner">
-            <UserX size={28} />
-          </div>
-          <div>
-            <p
-              className="text-sm font-bold uppercase tracking-wider mb-1 group-hover:text-rose-400 transition-colors"
-              style={{ color: "#94a3b8" }}
-            >
-              Đã rời lớp
-            </p>
-            <h3
-              className="text-4xl font-black group-hover:text-rose-600 transition-colors"
-              style={{ color: "#1e293b" }}
-            >
-              {liststudents?.inactiveStudents || 0}
-            </h3>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Student List ── */}
-      <div
-        className="rounded-[2rem] overflow-hidden"
-        style={{
-          background: "rgba(255,255,255,0.7)",
-          border: "1px solid rgba(255,255,255,0.9)",
-          backdropFilter: "blur(20px)",
-          boxShadow: "0 8px 32px rgba(0,0,0,0.04)",
-        }}
-      >
-        {/* Table Toolbar */}
-        <div
-          className="flex flex-col md:flex-row justify-between items-center gap-4 p-6 border-b border-white/50"
-          style={{ background: "rgba(255,255,255,0.4)" }}
-        >
-          <h5 className="text-xl font-bold" style={{ color: "#1e293b" }}>
-            Danh Sách Học Viên
-          </h5>
-          <div className="relative w-full md:w-80">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Search size={18} className="text-slate-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Tìm kiếm theo tên hoặc email..."
-              className="w-full glass-input pl-11 py-3 text-sm rounded-xl"
-            />
-          </div>
-        </div>
-
-        {/* Table Header */}
-        <div className="hidden md:grid grid-cols-12 gap-4 p-4 px-8 border-b border-white/30 text-xs font-bold uppercase tracking-wider text-slate-400">
-          <div className="col-span-4">Thông tin học viên</div>
-          <div className="col-span-3">Địa chỉ Email</div>
-          <div className="col-span-2">Ngày tham gia</div>
-          <div className="col-span-1 text-center">Trạng thái</div>
-          <div className="col-span-2 text-right">Thao tác</div>
-        </div>
-
-        {/* Table Body */}
-        <div className="flex flex-col">
-          {liststudents?.student?.length > 0 ? (
-            liststudents?.student?.map((item) => (
-              <div
-                key={item._id}
-                className="group grid grid-cols-1 md:grid-cols-12 gap-4 items-center p-4 px-8 border-b border-white/20 transition-colors hover:bg-white/60"
-              >
-                {/* Avatar & Name */}
-                <div className="col-span-1 md:col-span-4 flex items-center gap-4">
-                  <div className="relative">
-                    <img
-                      src={
-                        item?.userId?.avatar ||
-                        `https://ui-avatars.com/api/?name=${item?.userId?.name}&background=random`
-                      }
-                      alt={item?.userId?.name}
-                      className="w-12 h-12 rounded-full object-cover shadow-sm ring-2 ring-white"
-                    />
-                    {item?.status === "active" && (
-                      <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-400 border-2 border-white rounded-full shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                    )}
-                  </div>
-                  <div>
-                    <h6 className="font-bold text-slate-800 m-0 leading-tight">
-                      {item?.userId?.name}
-                    </h6>
-                    <span className="text-xs font-medium text-slate-500 md:hidden">
-                      {item?.userId?.email}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Email */}
-                <div className="hidden md:block col-span-3 text-sm font-medium text-slate-600 truncate">
-                  {item?.userId?.email}
-                </div>
-
-                {/* Joined Date */}
-                <div className="hidden md:block col-span-2 text-sm font-medium text-slate-500">
-                  {item?.createdAt ? new Date(item.createdAt).toLocaleDateString("vi-VN") : "Mới tham gia"}
-                </div>
-
-                {/* Status */}
-                <div className="col-span-1 text-left md:text-center">
-                  <span
-                    className="inline-flex items-center justify-center px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider"
-                    style={{
-                      background: "rgba(16,185,129,0.1)",
-                      color: "#059669",
-                      border: "1px solid rgba(16,185,129,0.2)",
-                    }}
-                  >
-                    {item?.status === "active" ? "Đang học" : "Đã rời"}
-                  </span>
-                </div>
-
-                {/* Actions */}
-                <div className="col-span-1 md:col-span-2 flex justify-start md:justify-end gap-2 mt-3 md:mt-0">
-                  <button
-                    onClick={() => setSelectedStudent(item)}
-                    className="flex items-center justify-center w-10 h-10 rounded-xl transition-all hover:bg-orange-50 hover:text-orange-600 text-slate-400 cursor-pointer"
-                    style={{
-                      border: "1px solid rgba(0,0,0,0.05)",
-                      background: "rgba(255,255,255,0.5)",
-                    }}
-                    title="Xem chi tiết"
-                  >
-                    <Eye size={18} />
-                  </button>
-                  <button
-                    onClick={() => handremoveStudent(item)}
-                    className="flex items-center justify-center w-10 h-10 rounded-xl transition-all hover:bg-rose-50 hover:text-rose-600 text-slate-400 cursor-pointer"
-                    style={{
-                      border: "1px solid rgba(0,0,0,0.05)",
-                      background: "rgba(255,255,255,0.5)",
-                    }}
-                    title="Xóa học viên khỏi lớp"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="p-12 text-center flex flex-col items-center justify-center text-slate-500">
-              <UserX size={48} className="mb-4 opacity-30" />
-              <p className="text-lg font-bold text-slate-600">
-                Không tìm thấy học viên nào.
-              </p>
-              <p className="text-sm">
-                Hiện tại chưa có học viên nào tham gia lớp học này.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* ── Pagination ── */}
-        <div
-          className="flex justify-between items-center p-6 border-t border-white/50"
-          style={{ background: "rgba(255,255,255,0.2)" }}
-        >
-          <span className="text-sm font-medium text-slate-500">
-            Hiển thị 1 đến {liststudents?.student?.length || 0} trên tổng số{" "}
-            {liststudents?.totalStudents || 0} học viên
-          </span>
-          <div className="flex gap-1">
-            <button
-              className="w-10 h-10 flex items-center justify-center rounded-xl transition-colors hover:bg-white text-slate-500 hover:text-slate-800"
-              disabled
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <button className="w-10 h-10 flex items-center justify-center rounded-xl bg-orange-500 text-white font-bold shadow-md shadow-orange-500/20">
-              1
-            </button>
-            <button className="w-10 h-10 flex items-center justify-center rounded-xl transition-colors hover:bg-white text-slate-600 hover:text-slate-800">
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {selectedStudent && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{
-            background: "rgba(15, 23, 42, 0.4)",
-            backdropFilter: "blur(8px)",
-          }}
-          onClick={() => setSelectedStudent(null)}
-        >
-          <div
-            className="relative w-full max-w-md overflow-hidden rounded-[2.25rem] p-6 lg:p-8 transition-all animate-in fade-in zoom-in duration-300"
-            style={{
-              background: "rgba(255, 255, 255, 0.95)",
-              border: "1px solid rgba(255, 255, 255, 1)",
-              backdropFilter: "blur(24px)",
-              boxShadow: "0 20px 50px rgba(0, 0, 0, 0.15)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Close Button */}
-            <button
-              onClick={() => setSelectedStudent(null)}
-              className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <X size={18} />
-            </button>
-
-            {/* Profile Header */}
-            <div className="flex flex-col items-center text-center mb-6">
-              <div className="relative mb-3">
-                <img
-                  src={
-                    selectedStudent?.userId?.avatar ||
-                    `https://ui-avatars.com/api/?name=${selectedStudent?.userId?.name}&background=random`
-                  }
-                  alt="avatar"
-                  className="w-20 h-20 rounded-full object-cover shadow-md ring-4 ring-white"
-                />
-                <span className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-400 border-2 border-white rounded-full shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-1">
-                {selectedStudent?.userId?.name || "Học viên"}
-              </h3>
-              <span
-                className="inline-flex items-center px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider"
-                style={{
-                  background: "rgba(249,115,22,0.12)",
-                  border: "1px solid rgba(249,115,22,0.25)",
-                  color: "#ea580c",
-                }}
-              >
-                {selectedStudent?.status === "active" ? "Đang học" : "Đã rời"}
-              </span>
-            </div>
-
-            {/* Info Rows */}
-            <div
-              className="space-y-3 mb-6 p-4 rounded-2xl"
-              style={{
-                background: "rgba(249,115,22,0.03)",
-                border: "1px solid rgba(249,115,22,0.1)",
-              }}
-            >
-              <div className="flex items-center justify-between text-xs py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-400 flex items-center gap-2">
-                  <Mail size={14} className="text-orange-500" /> Địa chỉ Email
-                </span>
-                <span className="font-bold text-slate-700">
-                  {selectedStudent?.userId?.email || "Chưa cập nhật"}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs py-1 border-b border-slate-100">
-                <span className="font-semibold text-slate-400 flex items-center gap-2">
-                  <Phone size={14} className="text-orange-500" /> Số điện thoại
-                </span>
-                <span className="font-bold text-slate-700">
-                  {selectedStudent?.userId?.phone ||
-                    selectedStudent?.userId?.phoneNumber ||
-                    "Chưa cập nhật"}
-                </span>
-              </div>
-            </div>
-
-            {/* Footer Action */}
-            <div className="flex justify-end">
-              <button
-                onClick={() => setSelectedStudent(null)}
-                className="px-6 py-2.5 rounded-full font-bold text-white text-xs transition-all hover:scale-105 hover:shadow-md cursor-pointer"
-                style={{
-                  background: "linear-gradient(135deg, #f97316, #fb923c)",
-                  boxShadow: "0 4px 14px rgba(249,115,22,0.25)",
-                  borderRadius: "9999px",
-                }}
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {detailsOpen && selected && <div className="class-students-modal-backdrop" onClick={() => setDetailsOpen(false)}><div className="class-students-modal" role="dialog" aria-modal="true" aria-labelledby="student-detail-title" onClick={(event) => event.stopPropagation()}><button type="button" className="class-students-modal-close" onClick={() => setDetailsOpen(false)} aria-label="Đóng"><X size={19} /></button><StudentAvatar item={selected} large /><h2 id="student-detail-title">{selected?.userId?.name || "Học viên"}</h2><b className={`class-students-status ${selected.status === "active" ? "is-active" : "is-inactive"}`}>{selected.status === "active" ? "Đang học" : "Đã rời lớp"}</b><dl><div><dt>Email</dt><dd>{selected?.userId?.email || "Chưa cập nhật"}</dd></div><div><dt>Số điện thoại</dt><dd>{selected?.userId?.phone || "Chưa cập nhật"}</dd></div><div><dt>Ngày tham gia</dt><dd>{formatDate(selected?.createdAt)}</dd></div></dl><button type="button" className="class-students-modal-done" onClick={() => setDetailsOpen(false)}>Đóng</button></div></div>}
     </div>
   );
 };

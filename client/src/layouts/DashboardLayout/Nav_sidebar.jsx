@@ -16,10 +16,10 @@ import {
 
 const Nav_Sidebar = [
   {
-    title: "Overview",
+    title: "Trang chủ",
     items: [
       {
-        name: "Dashboard",
+        name: "Trang tổng quan",
         path: "dashboard",
         icon: LayoutDashboard,
         roles: ["admin", "instructor"],
@@ -100,7 +100,7 @@ const Nav_Sidebar = [
         name: "Kho đề ôn luyện",
         path: "student/exam-bank",
         icon: Target,
-        roles: ["student", "instructor", "admin"],
+        roles: ["admin"],
       },
 
       {

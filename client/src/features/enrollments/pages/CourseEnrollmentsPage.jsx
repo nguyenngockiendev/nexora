@@ -20,6 +20,19 @@ const LessonPlayer = ({ courseId, classId }) => {
     useSaveProcess();
   const videoRef = useRef(null);
   const intervalRef = useRef(null);
+  const playerBoxRef = useRef(null);
+  const [playerBoxHeight, setPlayerBoxHeight] = useState(null);
+
+  useEffect(() => {
+    const playerBox = playerBoxRef.current;
+    if (!playerBox) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      setPlayerBoxHeight(Math.ceil(entry.borderBoxSize?.[0]?.blockSize || entry.target.getBoundingClientRect().height));
+    });
+    observer.observe(playerBox);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const getContext = () => {
@@ -125,9 +138,9 @@ const LessonPlayer = ({ courseId, classId }) => {
 
   return (
     /* ── Cinema 2-Column Layout (Video 70% Left, Syllabus 30% Right) ── */
-    <div className="flex flex-col lg:flex-row h-auto lg:h-[88vh] w-full bg-transparent rounded-[2rem] overflow-hidden gap-6">
+    <div className="flex flex-col lg:flex-row items-start h-auto w-full bg-transparent rounded-[2rem] gap-6">
       {/* ── Left Content (70%): Video + Navigation Action Bar + Tabs ── */}
-      <div className="flex-1 h-full overflow-y-auto custom-scrollbar z-10 relative bg-white/70 backdrop-blur-3xl border border-white/90 rounded-[2rem] p-5 lg:p-7 shadow-sm">
+      <div ref={playerBoxRef} className="w-full lg:flex-1 lg:min-w-0 z-10 relative bg-white/70 backdrop-blur-3xl border border-white/90 rounded-[2rem] p-5 lg:p-7 shadow-sm">
         <LessionForm
           videoRef={videoRef}
           currentLesson={resume?.lessonId === currentLesson?._id ? currentLesson : null}
@@ -146,7 +159,10 @@ const LessonPlayer = ({ courseId, classId }) => {
       </div>
 
       {/* ── Right Sidebar (30%): Syllabus Playlist ── */}
-      <div className="w-full lg:w-[360px] xl:w-[390px] flex-shrink-0 h-[560px] lg:h-full bg-white/70 backdrop-blur-3xl border border-white/90 rounded-[2rem] shadow-sm z-20 overflow-hidden flex flex-col">
+      <div
+        style={playerBoxHeight ? { height: playerBoxHeight, maxHeight: playerBoxHeight } : undefined}
+        className="w-full lg:w-[360px] xl:w-[390px] flex-shrink-0 bg-white/70 backdrop-blur-3xl border border-white/90 rounded-[2rem] shadow-sm z-20 overflow-hidden flex flex-col min-h-0"
+      >
         <SidebarLesson
           loading={loading}
           error={error}

@@ -1,10 +1,9 @@
 import InstructorDashboard from "./InstructorDashboard";
 import AdminDashboard from "./AdminDashboard";
-import { Navigate } from "react-router-dom";
-import useDashboats from "../hooks/useDashboats";
+import { Navigate, useOutletContext } from "react-router-dom";
 
 const Dashboard = () => {
-  const { dashboard, error, loading } = useDashboats();
+  const { dashboard, error, loading } = useOutletContext();
 
   if (loading) {
     return (
@@ -28,8 +27,9 @@ const Dashboard = () => {
   if (dashboard?.role === "instructor") {
     return <InstructorDashboard />;
   }
-
-  return <Navigate to="/student/learning" replace />;
+  if (dashboard?.role === "student") {
+    return <Navigate to="/student/learning" replace />;
+  }
 };
 
 export default Dashboard;

@@ -13,11 +13,14 @@ const Dashboard = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const assistantContextRef = useRef(null);
-  const getLessonContext = useCallback(() => assistantContextRef.current?.() || null, []);
-  const { dashboard, setDashboard, loading } = useDashboats();
+  const getLessonContext = useCallback(
+    () => assistantContextRef.current?.() || null,
+    [],
+  );
+  const { dashboard, setDashboard, loading, error } = useDashboats();
   const outletContext = useMemo(
-    () => ({ dashboard, setDashboard, loading, assistantContextRef }),
-    [dashboard, setDashboard, loading],
+    () => ({ dashboard, setDashboard, loading, assistantContextRef, error }),
+    [dashboard, setDashboard, loading, error],
   );
   return (
     <div

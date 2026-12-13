@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { GetStudentsByIntructor, RefectStudent, RemoveStudentinClass } from "../api/class-api";
 
 const useClassStudents = (classId) => {
@@ -15,9 +15,11 @@ const useClassStudents = (classId) => {
         status: data?.status === "active" ? "remove" : "active",
       });
       setSucess(result.message);
+      return result;
     } catch (error) {
       const message = error.message || "error";
       setError(message);
+      throw error;
     }
   };
     const RefectStuden = async (data) => {
@@ -28,14 +30,17 @@ const useClassStudents = (classId) => {
         status: data?.status === "active" ? "remove" : "active",
       });
       setSucess(result.message);
+      return result;
     } catch (error) {
       const message = error.message || "error";
       setError(message);
+      throw error;
     }
   };
-  const GetAllStudents = async () => {
+  const GetAllStudents = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const list = await GetStudentsByIntructor({
         classId: classId,
       });
@@ -46,10 +51,11 @@ const useClassStudents = (classId) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [classId]);
   useEffect(() => {
-    GetAllStudents();
-  }, []);
+    const timer = window.setTimeout(() => { void GetAllStudents(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [GetAllStudents]);
   return { liststudents, sucess, error, loading, RemoveStuden, GetAllStudents,RefectStuden};
 };
 export default useClassStudents;
