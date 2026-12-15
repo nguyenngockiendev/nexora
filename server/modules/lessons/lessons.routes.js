@@ -58,14 +58,28 @@ Router.get(
   checkRole("instructor", "admin"),
   GetCoursewithLession,
 );
-Router.put("/lessions/:courseId/classes/:classId/order", authMiddleware, checkRole("instructor"), ReorderLessons);
-Router.get("/lessions/:courseId/classes/:classId", authMiddleware, checkRole("instructor"), GetLessionDetails);
-Router.get("/lessions/:courseId", authMiddleware, checkRole("instructor", "admin"), GetLessionDetails);
+Router.put(
+  "/lessions/:courseId/classes/:classId/order",
+  authMiddleware,
+  checkRole("instructor"),
+  ReorderLessons,
+);
+Router.get(
+  "/lessions/:courseId/classes/:classId",
+  authMiddleware,
+  checkRole("instructor"),
+  GetLessionDetails,
+);
+Router.get(
+  "/lessions/:courseId",
+  authMiddleware,
+  checkRole("instructor", "admin"),
+  GetLessionDetails,
+);
 Router.post(
   "/lessons/:lessionId/normalization/retry",
   authMiddleware,
   checkRole("instructor"),
-  createLimiter(3, 3, true),
   RetryNormalization,
 );
 
