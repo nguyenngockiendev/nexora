@@ -277,7 +277,7 @@ const ClassCurriculum = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => navigate("/create_quizz/class")}
+                            onClick={() => navigate(`/create_quizz/class/${courseId}`)}
                             className="w-full rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-orange-50"
                           >
                             Tạo Quiz AI

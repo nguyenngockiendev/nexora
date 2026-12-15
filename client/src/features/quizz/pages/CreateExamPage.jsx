@@ -1,19 +1,22 @@
 import { Row } from "react-bootstrap";
 
 import "../style/CreateExamPage.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QuizCreaatForm from "../components/QuizCreaatForm";
 
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 import useUpdateQuizz from "../hooks/useUpdateQuizz";
 import useCreateQuizz from "../hooks/useCreateQuiz";
 import useGenAIQuizz from "../hooks/useGenAIQuizz";
 function CreateExamPage({ mode = "recorded" }) {
-  const [lessionId, setLessionId] = useState(null);
+  const { courseId } = useParams();
+  const location = useLocation();
+  const [lessionId, setLessionId] = useState(location.state?.lessonId || null);
+  const initialQuizLoaded = useRef(false);
   const [numQuestions, setNumQuestions] = useState(10);
-  const { Lession, error, courses } = useCreateQuizz(mode);
+  const { Lession, error, courses } = useCreateQuizz(mode, courseId);
   const {
     quizz,
     update,
@@ -58,6 +61,14 @@ function CreateExamPage({ mode = "recorded" }) {
     setCurrentIndex(0);
     Quizz(lessionId);
   };
+
+  useEffect(() => {
+    const initialLessonId = location.state?.lessonId;
+    if (initialLessonId && !initialQuizLoaded.current && courses.some((lesson) => lesson._id === initialLessonId)) {
+      initialQuizLoaded.current = true;
+      Quizz(initialLessonId);
+    }
+  }, [courses, location.state?.lessonId, Quizz]);
 
   useEffect(() => {
     if (quizz) {

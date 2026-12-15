@@ -28,12 +28,20 @@ const quizzRoutes = [
     element: <TakeQuizPage />,
   },
   {
-    path: "create_quizz/lession",
+    path: "create_quizz/lession/:courseId",
     element: <CreateExamPage />,
   },
   {
-    path: "create_quizz/class",
+    path: "create_quizz/lession",
+    element: <Navigate to="/instructor/lessons" replace />,
+  },
+  {
+    path: "create_quizz/class/:courseId",
     element: <CreateExamPage mode="class" />,
+  },
+  {
+    path: "create_quizz/class",
+    element: <Navigate to="/my/class" replace />,
   },
   {
     path: "student/quizzes",

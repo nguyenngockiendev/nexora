@@ -20,8 +20,8 @@ const GetAttemsp = async (lessonId) => {
   const request = await api.get(`/get_attemp/${lessonId}`);
   return request;
 };
-const GetCourseForQuizz = async () => {
-  const res = await api.get("instructor/courses-with-lessons");
+const GetCourseForQuizz = async (courseId) => {
+  const res = await api.get(`instructor/courses-with-lessons/${courseId}`);
   return res;
 };
 const GetQuizExam = async () => {

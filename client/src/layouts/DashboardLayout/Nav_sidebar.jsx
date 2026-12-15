@@ -2,16 +2,24 @@ import {
   BookOpen,
   Users,
   Video,
-  CreditCard,
   LayoutDashboard,
   HelpCircle,
-  PlusCircle,
-  FileQuestion,
-  BrainCircuit,
-  ShoppingBag,
   Tag,
   Target,
-  BookMarked,
+  LibraryBig,
+  BookOpenCheck,
+  BookPlus,
+  ListVideo,
+  ShieldCheck,
+  BellRing,
+  ReceiptText,
+  WalletCards,
+  MonitorPlay,
+  ChartNoAxesCombined,
+  ClipboardList,
+  UserRoundPlus,
+  Presentation,
+  ShoppingCart,
 } from "lucide-react";
 
 const Nav_Sidebar = [
@@ -27,13 +35,13 @@ const Nav_Sidebar = [
       {
         name: "Học tập",
         path: "student/learning",
-        icon: BookOpen,
+        icon: MonitorPlay,
         roles: ["student"],
       },
       {
         name: "Tiến độ của tôi",
         path: "student/progress",
-        icon: BookMarked,
+        icon: ChartNoAxesCombined,
         roles: ["student"],
       },
     ],
@@ -50,13 +58,13 @@ const Nav_Sidebar = [
       {
         name: "Quản lý khóa học",
         path: "courses",
-        icon: BookOpen,
+        icon: LibraryBig,
         roles: ["instructor", "admin"],
       },
       {
         name: "Khóa học đã mua",
         path: "student",
-        icon: PlusCircle,
+        icon: BookOpenCheck,
         roles: ["student", "instructor", "admin"],
       },
     ],
@@ -67,13 +75,13 @@ const Nav_Sidebar = [
       {
         name: "Quản lý bài học",
         path: "instructor/lessons",
-        icon: BrainCircuit,
+        icon: ListVideo,
         roles: ["instructor", "admin"],
       },
 
       {
         name: "Lớp của tôi",
-        icon: Video,
+        icon: Presentation,
         roles: ["instructor"],
         children: [
           {
@@ -89,11 +97,6 @@ const Nav_Sidebar = [
             name: "Kiểm tra & chấm bài",
             path: "instructor/assessments",
           },
-           {
-            name: "Tạo bài kiểm tra",
-            path: "create_quizz/class",
-          },
-
         ],
       },
       {
@@ -106,19 +109,13 @@ const Nav_Sidebar = [
       {
         name: "Tạo khóa học",
         path: "course/create",
-        icon: PlusCircle,
-        roles: ["instructor", "admin"],
-      },
-      {
-        name: "Tạo bài kiểm tra",
-        path: "create_quizz/lession",
-        icon: FileQuestion,
+        icon: BookPlus,
         roles: ["instructor", "admin"],
       },
       {
         name: "Bài kiểm tra",
         path: "student/quizzes",
-        icon: BrainCircuit,
+        icon: ClipboardList,
         roles: ["student"],
       },
 
@@ -131,19 +128,19 @@ const Nav_Sidebar = [
       {
         name: "Đăng kí Giảng Viên",
         path: "user/become-instructor",
-        icon: Users,
+        icon: UserRoundPlus,
         roles: ["student"],
       },
       {
         name: "Quản lý thông báo",
         path: "admin/teacher-requests",
-        icon: Users,
+        icon: BellRing,
         roles: ["admin"],
       },
       {
         name: "Quản lý bài học",
         path: "admin/courses/quality-control",
-        icon: PlusCircle,
+        icon: ShieldCheck,
         roles: ["admin"],
       },
       {
@@ -160,19 +157,19 @@ const Nav_Sidebar = [
       {
         name: "Lịch sử đơn hàng",
         path: "payment_History",
-        icon: CreditCard,
+        icon: ReceiptText,
         roles: ["student", "instructor", "admin"],
       },
       {
         name: "Quản lý giao dịch",
         path: "admin/payments",
-        icon: CreditCard,
+        icon: WalletCards,
         roles: ["admin"],
       },
       {
         name: "Giỏ Hàng",
         path: "cart",
-        icon: ShoppingBag,
+        icon: ShoppingCart,
         roles: ["student", "instructor", "admin"],
       },
       {

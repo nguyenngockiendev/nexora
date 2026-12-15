@@ -8,8 +8,6 @@ import { toast } from "react-toastify";
 import { Button } from "react-bootstrap";
 import useShareSocket from "../../../shared/hooks/useSocket";
 import useUpdatelession from "../hooks/useUpdatelession";
-import usePagination from "../../../shared/hooks/usePagination";
-import PaginationForm from "../../../shared/components/PaginationForm";
 import {
   GetLessionDetails,
   RetryLessonNormalization,
@@ -116,13 +114,6 @@ const Curriculum = ({ courseId }) => {
     };
   }, [courseId, hasProcessingLesson]);
 
-  const filterLession = arrLession.filter((lession) => {
-    return (
-      (lession.title || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (lession.status || "").toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  });
-
   const handDelete = async (id) => {
     try {
       if (!(await Delete(id))) {
@@ -187,20 +178,16 @@ const Curriculum = ({ courseId }) => {
     setSelectedLessonId(selectedLesson._id);
   };
 
-  const onClose = () => setSelectedLessonId(null);
-  const pagination = usePagination(filterLession, 7);
-
   return (
     <div>
       {activeTab === "lessons" ? (
         <>
           <LessionTableLession
-            onClose={onClose}
             selectedLesson={selectedLesson}
             handselectedLesson={handselectedLesson}
             handDelete={handDelete}
             navigate={navigate}
-            curriculum={pagination.currentData}
+            curriculum={arrLession}
             courseId={courseId}
             loading={loading}
             error={error}
@@ -213,11 +200,6 @@ const Curriculum = ({ courseId }) => {
             activeTab={activeTab}
             setActiveTab={setActiveTab}
           />
-          {!loading && filterLession?.length > 0 && (
-            <div className="max-w-7xl mx-auto px-4 mt-6">
-              <PaginationForm pagination={pagination} itemName="bài học" />
-            </div>
-          )}
         </>
       ) : (
         <div className="p-3 p-md-4 w-100">
