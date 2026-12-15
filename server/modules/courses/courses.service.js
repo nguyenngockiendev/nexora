@@ -1,4 +1,5 @@
 const Courses = require("./Courses");
+const mongoose = require("mongoose");
 const syncCourseEmbedding = require("../../services/Embedding");
 const embeddingFields = ["title", "description", "level", "type"];
 const Lessons = require("../lessons/Lessons");
@@ -8,40 +9,80 @@ const Enrollments = require("../enrollments/Enrollments");
 
 const GetAllCourses = async (data) => {
   try {
-    let course = [];
-    if (data?.role === "admin") {
-      course = await Courses.find({ instructor: data?.userId })
-        .populate("instructor", "name type")
-        .lean();
-    }
-    if (data?.role === "instructor") {
-      course = await Courses.find({ instructor: data?.userId })
-        .populate("instructor", "name type")
-        .lean();
-    }
-
-    const resultFinal = await Promise.all(
-      course?.map(async (co) => {
-        const numbserclass = await classs.find({ courseId: co?._id });
-        const rattingforcoure = await Rating.find({ courseId: co?._id });
-        const totalRating = rattingforcoure.reduce((sum, number) => {
-          return sum + Number(number.rating || number.instructorRating || 5);
-        }, 0);
-        const avg =
-          rattingforcoure.length > 0
-            ? totalRating / rattingforcoure.length
-            : 5.0;
-        return {
-          ...co,
-          instructor: co?.instructor?.name,
-          numberClass: numbserclass.length,
-          Rattingleng: rattingforcoure.length,
-          rattingforcoure: Number(avg.toFixed(1)),
-        };
-      }),
-    );
-
-    return resultFinal;
+    const userId = new mongoose.Types.ObjectId(data.userId);
+    return await Courses.aggregate([
+      { $match: { instructor: userId } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "instructor",
+          foreignField: "_id",
+          as: "instructorInfo",
+        },
+      },
+      {
+        $lookup: {
+          from: "classes",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "classes",
+        },
+      },
+      {
+        $lookup: {
+          from: "ratings",
+          localField: "_id",
+          foreignField: "courseId",
+          as: "ratings",
+        },
+      },
+      {
+        $addFields: {
+          ratingScores: {
+            $map: {
+              input: "$ratings",
+              as: "item",
+              in: {
+                $switch: {
+                  branches: [
+                    {
+                      case: { $ne: [{ $ifNull: ["$$item.rating", 0] }, 0] },
+                      then: "$$item.rating",
+                    },
+                    {
+                      case: {
+                        $ne: [{ $ifNull: ["$$item.instructorRating", 0] }, 0],
+                      },
+                      then: "$$item.instructorRating",
+                    },
+                  ],
+                  default: 5,
+                },
+              },
+            },
+          },
+        },
+      },
+      {
+        $addFields: {
+          instructor: { $arrayElemAt: ["$instructorInfo.name", 0] },
+          numberClass: { $size: "$classes" },
+          Rattingleng: { $size: "$ratings" },
+          rattingforcoure: {
+            $round: [{ $ifNull: [{ $avg: "$ratingScores" }, 5] }, 1],
+          },
+        },
+      },
+      {
+        $project: {
+          instructorInfo: 0,
+          classes: 0,
+          ratings: 0,
+          ratingScores: 0,
+          embedding: 0,
+        },
+      },
+    ]);
   } catch (error) {
     console.log(error);
     throw error;
@@ -50,52 +91,133 @@ const GetAllCourses = async (data) => {
 
 const GetCourses = async (data) => {
   try {
-    let course = [];
-    if (data?.role === "admin") {
-      course = await Courses.find().populate("instructor", "name type").lean();
-    }
-    if (data?.role === "instructor") {
-      course = await Courses.find().populate("instructor", "name type").lean();
-    }
-    if (data?.role === "student") {
-      course = await Courses.find().populate("instructor", "name type").lean();
-    }
-    course = course.filter(
-      (e) => e.instructor?._id?.toString() !== data.userId?.toString(),
-    );
-    const resultFinal = await Promise.all(
-      course?.map(async (co) => {
-        const numbserclass = await classs.find({ courseId: co?._id });
-        const rattingforcoure = await Rating.find({ courseId: co?._id });
-        const totalRating = rattingforcoure.reduce((sum, number) => {
-          return sum + Number(number.rating || number.instructorRating || 5);
-        }, 0);
-        const avg =
-          rattingforcoure.length > 0
-            ? totalRating / rattingforcoure.length
-            : 5.0;
-        const isEnroiment = await Enrollments.find({
-          userId: data.userId,
-          courseId: co?._id,
-          status: "active",
-        });
-        const isClass = isEnroiment
-          .filter((e) => e.classId)
-          .map((e) => e.classId.toString());
-        const isRecode = isEnroiment.some((item) => item.type === "recorded");
-        return {
-          ...co,
-          instructor: co?.instructor?.name,
-          numberClass: numbserclass.length,
-          Rattingleng: rattingforcoure.length,
-          rattingforcoure: Number(avg.toFixed(1)),
-          isClass: isClass,
-          isRecode: isRecode,
-        };
-      }),
-    );
+    const userId = new mongoose.Types.ObjectId(data.userId);
+    const result = await Courses.aggregate([
+      { $match: { instructor: { $ne: userId } } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "instructor",
+          foreignField: "_id",
+          pipeline: [{ $project: { name: 1 } }],
+          as: "instructorUser",
+        },
+      },
+      {
+        $lookup: {
+          from: "classes",
+          let: { courseId: "$_id" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$courseId", "$$courseId"] } } },
+            { $count: "count" },
+          ],
+          as: "classSummary",
+        },
+      },
+      {
+        $lookup: {
+          from: "ratings",
+          let: { courseId: "$_id" },
+          pipeline: [
+            { $match: { $expr: { $eq: ["$courseId", "$$courseId"] } } },
+            {
+              $project: {
+                score: {
+                  $let: {
+                    vars: {
+                      rating: { $ifNull: ["$rating", 0] },
+                      instructorRating: { $ifNull: ["$instructorRating", 0] },
+                    },
+                    in: {
+                      $cond: [
+                        { $ne: ["$$rating", 0] },
+                        "$$rating",
+                        {
+                          $cond: [
+                            { $ne: ["$$instructorRating", 0] },
+                            "$$instructorRating",
+                            5,
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+            {
+              $group: {
+                _id: null,
+                count: { $sum: 1 },
+                average: { $avg: "$score" },
+              },
+            },
+          ],
+          as: "ratingSummary",
+        },
+      },
+      {
+        $lookup: {
+          from: "enrollments",
+          let: { courseId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                userId,
+                status: "active",
+                $expr: { $eq: ["$courseId", "$$courseId"] },
+              },
+            },
+            { $project: { classId: 1, type: 1 } },
+          ],
+          as: "myEnrollments",
+        },
+      },
+      {
+        $addFields: {
+          instructor: { $arrayElemAt: ["$instructorUser.name", 0] },
+          numberClass: {
+            $ifNull: [{ $arrayElemAt: ["$classSummary.count", 0] }, 0],
+          },
+          Rattingleng: {
+            $ifNull: [{ $arrayElemAt: ["$ratingSummary.count", 0] }, 0],
+          },
+          rattingforcoure: {
+            $round: [
+              {
+                $ifNull: [{ $arrayElemAt: ["$ratingSummary.average", 0] }, 5],
+              },
+              1,
+            ],
+          },
+          isClass: {
+            $map: {
+              input: {
+                $filter: {
+                  input: "$myEnrollments",
+                  as: "enrollment",
+                  cond: { $ne: ["$$enrollment.classId", null] },
+                },
+              },
+              as: "enrollment",
+              in: { $toString: "$$enrollment.classId" },
+            },
+          },
+          isRecode: { $in: ["recorded", "$myEnrollments.type"] },
+        },
+      },
+      {
+        $project: {
+          embedding: 0,
+          instructorUser: 0,
+          classSummary: 0,
+          ratingSummary: 0,
+          myEnrollments: 0,
+        },
+      },
+    ]);
 
-    return resultFinal;
+    return result;
   } catch (error) {
     console.log(error);
     throw error;

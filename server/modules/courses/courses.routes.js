@@ -1,8 +1,5 @@
 const Router = require("express").Router();
-const {
-  authMiddleware,
-  checkRole,
-} = require("../../Middleware/Middleware");
+const { authMiddleware, checkRole } = require("../../Middleware/Middleware");
 const {
   GetAllCourese,
   GetCoursesforevery,
@@ -13,13 +10,21 @@ const {
   IsLookedCourseAndLession,
   UpdateCourse,
 } = require("./courses.controller");
-const {
-  validateCourse,
-} = require("../../Middleware/Validateform");
+const { validateCourse } = require("../../Middleware/Validateform");
 const upload = require("../../Middleware/Uploadfile");
 
-Router.get("/courses", authMiddleware, GetAllCourese);
-Router.get("/courses_all", authMiddleware, GetCoursesforevery);
+Router.get(
+  "/courses",
+  authMiddleware,
+  checkRole("admin", "instructor"),
+  GetAllCourese,
+);
+Router.get(
+  "/courses_all",
+  authMiddleware,
+  checkRole("admin", "instructor","student"),
+  GetCoursesforevery,
+);
 Router.post(
   "/newcourses",
   authMiddleware,

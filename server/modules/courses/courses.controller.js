@@ -10,7 +10,6 @@ const {
 } = require("./courses.service");
 const uploadFile = require("../../services/upload.service");
 const { validationResult } = require("express-validator");
-const { GetClassbyInstructor } = require("../classes/classes.service");
 
 const GetAllCourese = async (req, res) => {
   try {
@@ -54,7 +53,7 @@ const CreateCourses = async (req, res) => {
       type: req.body.type,
       thumbnail: thumbnail.secure_url,
     };
- 
+
     const result = await CreatenewCourses(data);
     res.status(200).json(result);
   } catch (error) {
