@@ -40,7 +40,7 @@ Router.post(
   CreateAttemp,
 );
 Router.get(
-  "/instructor/courses-with-lessons",
+  "/instructor/courses-with-lessons/:courseId",
   authMiddleware,
   checkRole("instructor", "admin"),
   GetCourseForQuizz,

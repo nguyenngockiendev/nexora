@@ -299,8 +299,10 @@ const GetAttempsQuiz = async ({ studentId, attempsId, lessonId }) => {
 
 const GetCourse = async (data) => {
   try {
-    const listCourse = await Courses.find({
+    const listCourse = await Courses.findOne({
+      _id: data.courseId,
       instructor: data.userId,
+
       type: { $in: ["recorded", "live"] },
     });
     if (!listCourse) {
@@ -310,9 +312,8 @@ const GetCourse = async (data) => {
           "khóa học không tồn tại! Bạn hãy tạo bài học trước rồi mới tạo Quiz nhé ",
       };
     }
-    const courseIds = listCourse.map((c) => c._id);
     const listLession = await Lessons.find({
-      courseId: { $in: courseIds },
+      courseId: data.courseId,
     })
       .select("title status duration type classId")
       .populate("classId", "className")

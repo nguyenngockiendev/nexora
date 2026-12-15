@@ -102,6 +102,7 @@ const GetCourseForQuizz = async (req, res) => {
     const data = {
       userId: req.user.userId,
       role: req.user.role,
+      courseId:req.params.courseId
     };
 
     const result = await GetCourse(data);
