@@ -141,6 +141,7 @@ const NormalizeTranscriptPrompt = (chunks, coreStart, coreEnd) => {
     `- Vùng cần chuẩn hóa: chunkIndex từ ${coreStart} đến ${coreEnd}. Các chunk ngoài vùng này chỉ để đọc ngữ cảnh; không tạo đơn vị kiến thức riêng cho chúng.`,
     "- Một đơn vị kiến thức thuộc lượt này khi chunkIndex cuối cùng thực sự đóng góp nội dung nằm trong vùng cần chuẩn hóa. sources có thể gồm chunk ngữ cảnh trước vùng nếu ý bắt đầu ở đó.",
     "- Nếu ý trong vùng còn tiếp sang chunk ngữ cảnh sau vùng, chưa tạo đơn vị đó ở lượt này; lượt sau sẽ đọc phần cuối của vùng này làm ngữ cảnh và viết trọn ý.",
+    `- Không đưa vào normalizedChunks bất kỳ đơn vị nào có chunkIndex cuối cùng ngoài vùng ${coreStart}-${coreEnd}, dù chunk đó có xuất hiện trong input làm ngữ cảnh.`,
     "- Đọc toàn bộ input theo chunkIndex trước khi viết. Raw chunk chia theo thời gian, không phải ranh giới kiến thức: một ý có thể trải qua nhiều chunk; một chunk có thể chứa nhiều ý.",
     "- Nối các câu, ví dụ và phần giải thích tiếp nối giữa các chunk. Làm rõ từ chỉ định như 'cái này', 'nó' khi transcript xác định được đối tượng; nếu không thì diễn đạt thận trọng, không đoán.",
     "- Mỗi normalized chunk là một đơn vị kiến thức tương đối độc lập, đủ ngữ cảnh. Gộp các raw chunk liên quan hoặc tách các ý khác nhau trong cùng raw chunk khi cần. Không chia theo thời gian, số ký tự hay tỉ lệ 1:1. Giữ trình tự bài học, tránh lặp và không gộp chủ đề không liên quan.",

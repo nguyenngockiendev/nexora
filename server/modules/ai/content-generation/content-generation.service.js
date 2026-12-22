@@ -19,6 +19,35 @@ const { PDFDocument } = require("pdf-lib");
 const LessonNormalizedContent = require("../../lessons/LessonNormalizedContent");
 
 const DEFAULTQUESTION = 25;
+const NORMALIZED_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    normalizedChunks: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          index: { type: "integer" },
+          title: { type: "string" },
+          content: { type: "string" },
+          sources: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: { chunkIndex: { type: "integer" } },
+              required: ["chunkIndex"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["index", "title", "content", "sources"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["normalizedChunks"],
+  additionalProperties: false,
+};
 const generateQuizAI = async (data) => {
   try {
     if (data.questionCount === null) {
@@ -245,7 +274,7 @@ const LessonNormalized = async (lessonId) => {
     }
     if (group.length > 0) groups.push(group);
 
-    const retryDelays = [2000, 5000];
+    const retryDelays = [2000, 4000, 8000];
     const normalizedChunks = [];
     for (let i = 0; i < groups.length; i++) {
       const currentGroup = groups[i];
@@ -270,12 +299,13 @@ const LessonNormalized = async (lessonId) => {
       let result;
       for (let attempt = 0; ; attempt++) {
         try {
-          result = await QuizzGenWithAI(prompt);
+          result = await QuizzGenWithAI(prompt, NORMALIZED_RESPONSE_SCHEMA);
           break;
         } catch (error) {
-          if (error.status !== 503 || attempt === retryDelays.length)
+          const retryable = error.status === 503 || error.code === "INVALID_AI_JSON";
+          if (!retryable || attempt === retryDelays.length)
             throw error;
-          await wait(retryDelays[attempt]);
+          await wait(retryDelays[attempt] + Math.floor(Math.random() * 500));
           const active = await LessonNormalizedContent.exists({
             _id: run._id,
             status: "PROCESSING",
@@ -305,13 +335,22 @@ const LessonNormalized = async (lessonId) => {
         );
         const lastSource = Math.max(...itemSources);
         if (
-          itemSources.some((chunkIndex) => !sourceIndexes.has(chunkIndex)) ||
-          lastSource < coreStart ||
-          lastSource > coreEnd
+          itemSources.some(
+            (chunkIndex) =>
+              !Number.isInteger(chunkIndex) || !sourceIndexes.has(chunkIndex),
+          )
         ) {
           throw new Error(
-            `Nhóm ${i + 1}/${groups.length}, vùng ${coreStart}-${coreEnd}: sources ${JSON.stringify(item.sources)} không hợp lệ!`,
+            `Nhóm ${i + 1}/${groups.length}: sources ${JSON.stringify(item.sources)} không có trong transcript đầu vào!`,
           );
+        }
+        // Chunk ngoài vùng chính chỉ là ngữ cảnh. Nhóm có chunk cuối nằm ở lượt
+        // sau sẽ được xử lý ở lượt sau, thay vì làm hỏng toàn bộ bài học.
+        if (lastSource < coreStart || lastSource > coreEnd) {
+          console.warn(
+            `Bỏ đơn vị ngoài vùng chuẩn hóa ${coreStart}-${coreEnd}; nguồn cuối: ${lastSource}`,
+          );
+          continue;
         }
 
         normalizedChunks.push({

@@ -49,13 +49,14 @@ const responsOpenAI = async (prompt) => {
   }
 };
 
-const GenAI = async (prompt) => {
+const GenAI = async (prompt, responseJsonSchema) => {
   try {
     const res = await genAI.models.generateContent({
       model: "gemini-3.5-flash-lite",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
+        ...(responseJsonSchema ? { responseJsonSchema } : {}),
       },
     });
     return res;
@@ -131,10 +132,15 @@ const TranscribeAI = async (audioPath) => {
   }
 };
 
-const QuizzGenWithAI = async (promt) => {
+const QuizzGenWithAI = async (promt, responseJsonSchema) => {
   try {
-    const respons = await GenAI(promt);
-    return JSON.parse(respons.text);
+    const respons = await GenAI(promt, responseJsonSchema);
+    try {
+      return JSON.parse(respons.text);
+    } catch (error) {
+      error.code = "INVALID_AI_JSON";
+      throw error;
+    }
   } catch (error) {
     console.error("Lỗi khi gọi Gemini API:", error);
     throw error;
