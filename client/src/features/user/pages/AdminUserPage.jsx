@@ -103,15 +103,13 @@ const AdminUserPage = () => {
 
     try {
       setRoleLoading(true);
-      await updateUserRole(roleModalUser._id, selectedRole);
+      const result = await updateUserRole(roleModalUser._id, selectedRole);
       await getAll();
-      toast.success(
-        `Cập nhật quyền của ${roleModalUser.name} thành [${selectedRole}] thành công! ✨`,
-      );
+      toast.success(result?.message || "Cập nhật quyền thành công!");
       setRoleModalUser(null);
     } catch (err) {
       console.log(err);
-      toast.error("Đổi vai trò thất bại!");
+      toast.error(err.response?.data?.message || "Đổi vai trò thất bại!");
     } finally {
       setRoleLoading(false);
     }

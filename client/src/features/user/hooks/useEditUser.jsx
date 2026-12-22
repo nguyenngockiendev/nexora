@@ -40,8 +40,10 @@ const useEditUsers = () => {
       return res;
     } catch (error) {
       console.log(error);
-      Seterror(error?.message || "Lỗi cập nhật vai trò");
-      return null;
+      Seterror(
+        error.response?.data?.message || error?.message || "Lỗi cập nhật vai trò",
+      );
+      throw error;
     } finally {
       Setloading(false);
     }
