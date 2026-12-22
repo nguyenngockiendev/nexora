@@ -123,7 +123,14 @@ const UpdateroleByAdmin = async (data) => {
     if (data?.roles === "admin") {
       throw {
         status: 404,
-        message: "You are not allowed to change your main role!",
+        message: "không thể cập nhật quyền Admin cho tài khoản khác!",
+      };
+    }
+    const isAccadmin = await user.findById(data.userId);
+    if (isAccadmin && isAccadmin.role === "admin") {
+      throw {
+        status: 404,
+        message: "không thể cập nhật quyền cho tài khoản quản trị!",
       };
     }
 
@@ -132,7 +139,10 @@ const UpdateroleByAdmin = async (data) => {
       { role: data?.roles },
       { new: true },
     );
-    return { upadaterole: upadaterole, message: "Update succesfullly!" };
+    return {
+      upadaterole: upadaterole,
+      message: "Cập nhật quyền mới thành công!",
+    };
   } catch (error) {
     console.log(error);
     throw error;
@@ -183,7 +193,6 @@ const GetAllStudentByIdClass = async (data) => {
 
 const RemoveStudentinClass = async (data) => {
   try {
-
     if (data?.role !== "admin") {
       const isClassIns = await Class.findOne({
         _id: data?.classId,
