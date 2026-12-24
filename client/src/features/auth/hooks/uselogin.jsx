@@ -11,15 +11,13 @@ const useLogin = () => {
       setLoading(true);
       setError(null);
       const res = await loginUser(data.email, data.password);
-
-      setLoading(false);
       return res;
     } catch (err) {
       const message = err.response?.data?.message || "Lỗi đăng nhập";
-
       setError(message);
-      setLoading(false);
       return null;
+    } finally {
+      setLoading(false);
     }
   };
   const loginByGoole = async (googleToken) => {
