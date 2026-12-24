@@ -8,7 +8,7 @@ const { Server } = require("socket.io");
 const Router = require("./router/router");
 const RouterappAssistant = require("./modules/ai/ai-chat.routes");
 const registerSoket = require("./socket");
-
+DBconnection();
 const app = express();
 app.use(
   cors({
@@ -17,7 +17,7 @@ app.use(
 );
 const PORT = process.env.PORT;
 app.use(express.json());
-DBconnection();
+
 app.use("/uploads", express.static("uploads"));
 app.use("/api", Router);
 app.use("/api/ai", RouterappAssistant);
