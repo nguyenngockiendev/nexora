@@ -23,7 +23,7 @@ Router.get("/lession/:id", authMiddleware, GetLessons);
 Router.post(
   "/create_lession",
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   upload.fields([
     { name: "videoUrl", maxCount: 1 },
     { name: "resourcesurl", maxCount: 1 },

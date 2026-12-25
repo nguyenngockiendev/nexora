@@ -107,7 +107,8 @@ const loginUser = async (email, password) => {
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN,
     });
-
+    user.lastSeenAt = new Date();
+    await user.save();
     return token;
   } catch (error) {
     console.error("Error occurred while logging in user:", error);
@@ -342,12 +343,16 @@ const loginByGoogleService = async (googleToken) => {
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN,
     });
+    isAccount.lastSeenAt = new Date();
+    await isAccount.save();
     return token;
   }
   const payload = { userId: isAccount._id, role: isAccount.role };
   const token = jwt.sign(payload, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN,
   });
+  isAccount.lastSeenAt = new Date();
+  await isAccount.save();
   return token;
 };
 

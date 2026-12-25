@@ -238,20 +238,18 @@ const CreatenewCourses = async (data) => {
         };
       }
     }
-    if (data?.type == "recorded" && data?.type !== "live") {
-      if (!Number(data.price)) {
-        throw { status: 403, message: "Giá khóa học sai định dạng!" };
-      }
+    const price = Number(data.price);
+    if (!Number.isFinite(price)) {
+      throw { status: 403, message: "Giá khóa học sai định dạng!" };
     }
-
-    if (data.price < 0) {
+    if (price < 0) {
       throw { status: 403, message: "Giá khóa học không được < 0!" };
     }
 
     const newCourses = new Courses({
       title: data.title,
       description: data.description,
-      price: data.price,
+      price,
       level: data.level,
       type: data.type,
       thumbnail: data.thumbnail,

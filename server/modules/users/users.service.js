@@ -8,6 +8,7 @@ const TeacherRequests = require("./TeacherRequests");
 const Users = require("./Users");
 const bcrypt = require("bcrypt");
 const Class = require("../classes/Class");
+const ServiceEmail = require("../../services/email.service");
 
 const GetAllUserByrole = async (data) => {
   try {
@@ -418,6 +419,60 @@ const UpdatePass = async (data) => {
     throw error;
   }
 };
+const sendEmailremind = async (data) => {
+  try {
+    const userRemai = await user.findById(data.userId);
+    if (!userRemai) {
+      throw { status: 404, message: "người dùng không tồn tại!" };
+    }
+    if (userRemai.emailReminderEnabled === true) {
+      const reminderEmail = {
+        email: userRemai.email,
+        subject: "[Nexora LMS] Hành trình học của bạn vẫn đang chờ",
+        html: `
+    <div style="font-family: Arial, sans-serif; background:#f8fafc; padding:40px 20px;">
+      <div style="max-width:500px; margin:auto; background:#fff; border:1px solid #e2e8f0; border-radius:20px; padding:36px;">
+        <div style="text-align:center;">
+          <div style="display:inline-block; background:#f97316; color:#fff; font-size:22px; font-weight:bold; width:44px; line-height:44px; border-radius:12px;">N</div>
+          <h2 style="color:#0f172a; margin:12px 0 0;">Nexora LMS</h2>
+        </div>
+
+        <h3 style="color:#1e293b; text-align:center; margin-top:30px;">
+          Cùng tiếp tục hành trình học nhé!
+        </h3>
+
+        <p style="color:#475569; font-size:14px; line-height:1.7;">
+          Đã hơn 3 ngày kể từ lần gần nhất bạn ghé Nexora. Chỉ cần dành một chút thời gian hôm nay để tiếp tục bài học đang dở, bạn sẽ giữ được nhịp học của mình.
+        </p>
+
+        <div style="text-align:center; margin:28px 0;">
+          <a href="https://learnova.top/student/learning"
+             style="display:inline-block; background:#f97316; color:#fff; text-decoration:none; font-weight:bold; padding:13px 24px; border-radius:12px;">
+            Tiếp tục học →
+          </a>
+        </div>
+
+        <p style="color:#94a3b8; font-size:12px; line-height:1.6; border-top:1px solid #e2e8f0; padding-top:18px;">
+          Bạn nhận email này vì đã bật nhắc học. Bạn có thể tắt lời nhắc trong mục “Tiến độ của tôi”.
+        </p>
+      </div>
+    </div>
+  `,
+      };
+      const result = await ServiceEmail(reminderEmail);
+      if (result) {
+        userRemai.lastReminderAt = new Date();
+        userRemai.emailReminderEnabled = false;
+        await userRemai.save();
+      }
+
+      return result;
+    }
+  } catch (error) {
+    throw error;
+  }
+};
+
 module.exports = {
   GetAllUserByrole,
   GetUserById,
