@@ -26,6 +26,7 @@ const LessionTableLession = ({
 }) => {
   const { dashboard } = useOutletContext();
   const role = dashboard?.role;
+  const canManageLessons = role === "instructor" || role === "admin";
   const [statusFilter, setStatusFilter] = useState("all");
   const [openMenuId, setOpenMenuId] = useState(null);
   const counts = curriculum.reduce((acc, lesson) => {
@@ -46,7 +47,7 @@ const LessionTableLession = ({
     state: lessonId ? { lessonId } : undefined,
   });
   const analysisAction = (lesson) => {
-    if (role !== "instructor") return null;
+    if (!canManageLessons) return null;
     if (lesson.status === "PENDING" || lesson.status === "FAILED") return (
       <button type="button" className="ic-action ic-action-secondary" onClick={(event) => {
         event.stopPropagation(); handupdatetracrip(lesson._id);
@@ -63,7 +64,7 @@ const LessionTableLession = ({
   return <main className="ic-page">
     <div className="ic-toolbar">
       <button type="button" className="ic-back" onClick={() => navigate("/instructor/lessons")}><ArrowLeft size={18} /> Quay lại</button>
-      {role === "instructor" && <div className="ic-heading-actions">
+      {canManageLessons && <div className="ic-heading-actions">
         <button type="button" className="ic-action ic-action-secondary" onClick={() => navigate(`/create_lession/${courseId}`)}>+ Thêm bài học</button>
         <button type="button" className="ic-action ic-action-primary" onClick={() => openQuiz()}><Sparkles size={16} /> Tạo Quiz AI</button>
       </div>}
@@ -120,8 +121,8 @@ const LessionTableLession = ({
                   <span className="ic-lesson-duration">{duration(lesson.duration) && <><Clock3 size={13} />{duration(lesson.duration)}</>}</span>
                   <span className="ic-row-actions">
                     {analysisAction(lesson)}
-                    {role === "instructor" && <button type="button" className="ic-action ic-action-quiz" onClick={(event) => { event.stopPropagation(); openQuiz(lesson._id); }}><Sparkles size={13} /> Tạo Quiz</button>}
-                    {role === "instructor" && <span className="ic-row-menu-wrap">
+                    {canManageLessons && <button type="button" className="ic-action ic-action-quiz" onClick={(event) => { event.stopPropagation(); openQuiz(lesson._id); }}><Sparkles size={13} /> Tạo Quiz</button>}
+                    {canManageLessons && <span className="ic-row-menu-wrap">
                       <button type="button" className="ic-icon-button" aria-label={`Tùy chọn ${lesson.title}`} aria-expanded={openMenuId === lesson._id} onClick={(event) => { event.stopPropagation(); setOpenMenuId(openMenuId === lesson._id ? null : lesson._id); }}><MoreHorizontal size={18} /></button>
                       {openMenuId === lesson._id && <span className="ic-row-menu" onClick={(event) => event.stopPropagation()}>
                         <button type="button" onClick={() => navigate(`/update_lession/${lesson._id}`)}><Edit3 size={14} /> Chỉnh sửa</button>
@@ -151,7 +152,7 @@ const LessionTableLession = ({
           </div>}
           <div className="ic-detail-actions">
             {analysisAction(activeLesson)}
-            {role === "instructor" && <>
+            {canManageLessons && <>
               <button type="button" className="ic-action ic-action-secondary" onClick={() => navigate(`/update_lession/${activeLesson._id}`)}><Edit3 size={15} /> Chỉnh sửa</button>
               <button type="button" className="ic-action ic-action-primary" onClick={() => openQuiz(activeLesson._id)}><Sparkles size={15} /> Tạo Quiz</button>
             </>}

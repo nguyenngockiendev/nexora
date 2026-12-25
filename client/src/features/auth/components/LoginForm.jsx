@@ -250,7 +250,10 @@ const LoginForm = ({
                   Học viên: <strong>student@example.com : 1</strong>
                 </p>
                 <p className="m-0">
-                 khi vào lần đầu hệ thống cần 15s để khởi động, bạn hãy đợi một chút!
+                  <strong>
+                    khi vào lần đầu hệ thống cần 15s để khởi động, bạn hãy đợi
+                    một chút!{" "}
+                  </strong>
                 </p>
               </div>
             </form>
