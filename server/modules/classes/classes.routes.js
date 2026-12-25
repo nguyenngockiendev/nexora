@@ -32,13 +32,13 @@ Router.get(
 Router.post(
   "/create-class/:courseId",
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   CreateClass,
 );
 Router.get(
   "/get-class-by-instructor/:courseId",
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   GetclassbyId,
 );
 Router.put(

@@ -238,8 +238,7 @@ const GetLessionByid = async (data) => {
       throw { status: 404, message: "Lesson not found" };
     }
 
-    if (getlession.classId || data.role !== "admin")
-      await requireLessonOwner(getlession, data.userId);
+    await requireLessonOwner(getlession, data.userId);
     return getlession;
   } catch (error) {
     console.log(error);

@@ -33,13 +33,13 @@ Router.post(
 Router.delete(
   `/delete_lession/:id`,
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   DeleteLession,
 );
 Router.put(
   `/update_lession/:lessionId`,
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   upload.fields([
     { name: "video", maxCount: 1 },
     { name: "resourcesurl", maxCount: 1 },
@@ -49,7 +49,7 @@ Router.put(
 Router.get(
   `/get_lessionbyupdate/:lessionId`,
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   getLessionbyIntructor,
 );
 Router.get(
@@ -61,13 +61,13 @@ Router.get(
 Router.put(
   "/lessions/:courseId/classes/:classId/order",
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   ReorderLessons,
 );
 Router.get(
   "/lessions/:courseId/classes/:classId",
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   GetLessionDetails,
 );
 Router.get(
@@ -79,7 +79,7 @@ Router.get(
 Router.post(
   "/lessons/:lessionId/normalization/retry",
   authMiddleware,
-  checkRole("instructor"),
+  checkRole("instructor", "admin"),
   RetryNormalization,
 );
 

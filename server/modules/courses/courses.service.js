@@ -330,12 +330,17 @@ const EditCourse = async (data) => {
 
 const GetLessonById = async (data) => {
   try {
-    let result = [];
-    if (data?.role == "instructor") {
-      result = await Lessons.find({ classId: null, courseId: data.id });
+    if (!["instructor", "admin"].includes(data?.role)) {
+      throw { status: 403, message: "Bạn không có quyền xem giáo trình này." };
     }
-
-    return result;
+    const ownsCourse = await Courses.exists({
+      _id: data.id,
+      instructor: data.instructor,
+    });
+    if (!ownsCourse) {
+      throw { status: 403, message: "Bạn không có quyền xem giáo trình này." };
+    }
+    return Lessons.find({ classId: null, courseId: data.id });
   } catch (error) {
     console.log(error);
     throw error;

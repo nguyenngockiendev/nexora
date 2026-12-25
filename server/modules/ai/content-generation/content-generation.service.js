@@ -65,6 +65,17 @@ const generateQuizAI = async (data) => {
         data.userId,
         true,
       );
+    else if (
+      !(await Courses.exists({
+        _id: ExisLession.courseId,
+        instructor: data.userId,
+      }))
+    ) {
+      throw {
+        status: 403,
+        message: "Bạn không có quyền tạo Quiz AI cho khóa học này!",
+      };
+    }
     const Exitstranc = await LessonNormalizedContent.findOne({
       lessonId: ExisLession._id,
       status: "READY",
